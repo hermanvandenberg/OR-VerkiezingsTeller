@@ -1,7 +1,7 @@
 // Gedeelde hulpfuncties voor alle pagina's.
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=20261126a";
-import { pasThemaToe } from "./thema.js?v=20261126a";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=20261204a";
+import { pasThemaToe } from "./thema.js?v=20261204a";
 
 // Sessie alleen in dit tabblad bewaren: sluit je de browser, dan ben je uitgelogd.
 export const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -73,15 +73,24 @@ export function foutTekst(fout) {
   return t(m);
 }
 
+// Huisstijl van de eigen organisatie (OR). Zonder sessie (inlogpagina) de kleuren
+// van de laatst gebruikte organisatie op dit apparaat, anders de standaardkleuren.
+const HUISSTIJL_SLEUTEL = "or-thema";
 export async function laadHuisstijl() {
-  const { data } = await db.from("app_instellingen").select("*").eq("id", 1).maybeSingle();
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) {
+    let thema = null;
+    try { thema = JSON.parse(localStorage.getItem(HUISSTIJL_SLEUTEL) || "null"); } catch { /* geen opslag */ }
+    if (thema) pasThemaToe(thema);
+    return {};
+  }
+  const { data } = await db.rpc("mijn_huisstijl");
+  try { localStorage.setItem(HUISSTIJL_SLEUTEL, JSON.stringify(data?.thema || null)); } catch { /* geen opslag */ }
   if (data?.thema) pasThemaToe(data.thema);
-  for (const img of $$("img.logo")) {
+  for (const img of document.querySelectorAll("img.logo")) {
     if (data?.logo_url) { img.src = data.logo_url; img.alt = data.organisatie || t("Logo"); img.hidden = false; }
     else img.hidden = true;
   }
-  // Op de stempagina: het vaste OR-icoon tonen als er geen logo is ingesteld.
-  for (const icoon of $$(".or-icoon[data-reserve]")) icoon.hidden = !!data?.logo_url;
   return data || {};
 }
 

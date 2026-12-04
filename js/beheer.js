@@ -2,10 +2,10 @@
 import {
   db, $, $$, el, fmtDatum, fmtKort, fmtDag, naarLokaal, vanLokaal, fotoOf, laadHuisstijl,
   vereisLogin, uitloggen, foutTekst, download, csvRegel, t,
-} from "./gemeen.js?v=20261126a";
-import { parseCsv, uitTabel, uitOutlook, opschonen } from "./lijst-inlezen.js?v=20261126a";
-import { maakWordSjabloon, laadAlsPng } from "./word-sjabloon.js?v=20261126a";
-import { STANDAARD, LETTERTYPEN, pasThemaToe, themaVariabelen } from "./thema.js?v=20261126a";
+} from "./gemeen.js?v=20261204a";
+import { parseCsv, uitTabel, uitOutlook, opschonen } from "./lijst-inlezen.js?v=20261204a";
+import { maakWordSjabloon, laadAlsPng } from "./word-sjabloon.js?v=20261204a";
+import { STANDAARD, LETTERTYPEN, pasThemaToe, themaVariabelen } from "./thema.js?v=20261204a";
 
 let verkiezingen = [];
 let huidig = null;          // de gekozen verkiezing (object) of null bij een nieuwe
@@ -13,6 +13,9 @@ let instellingen = {};
 let voorbeeldLijst = null;  // ingelezen, nog niet opgeslagen lijst
 let alleKiezers = [];
 let account = null;
+
+// "Ingelogd als Herman (beheerder) · OR thyssenkrupp Veerhaven"
+const wieTekst = () => [t("Ingelogd als {naam} (beheerder)", { naam: account.naam }), account.organisatie].filter(Boolean).join(" · ");
 
 const begonnen = () => huidig && new Date(huidig.start_at) <= Date.now();
 const gesloten = () => huidig && new Date(huidig.eind_at) <= Date.now();
@@ -34,7 +37,9 @@ async function uploadAfbeelding(bestand, voorvoegsel) {
   if (!/^image\/(png|jpeg|webp)$/.test(bestand.type)) throw new Error(t("Kies een PNG-, JPG- of WebP-afbeelding."));
   if (bestand.size > 5 * 1024 * 1024) throw new Error(t("De afbeelding is groter dan 5 MB."));
   const ext = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[bestand.type];
-  const pad = `${voorvoegsel}-${crypto.randomUUID()}.${ext}`;
+  // Elke organisatie heeft een eigen map (zie update 008).
+  const map = instellingen.id || account?.organisatie_id;
+  const pad = `${map ? `${map}/` : ""}${voorvoegsel}-${crypto.randomUUID()}.${ext}`;
   const { error } = await db.storage.from("media").upload(pad, bestand, { contentType: bestand.type, upsert: false });
   if (error) throw error;
   return db.storage.from("media").getPublicUrl(pad).data.publicUrl;
@@ -161,7 +166,7 @@ for (const k of tabKnoppen) {
     const stap = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (!stap) return;
     e.preventDefault();
-    const bruikbaar = tabKnoppen.filter((b) => b.getAttribute("aria-disabled") !== "true");
+    const bruikbaar = tabKnoppen.filter((b) => !b.hidden && b.getAttribute("aria-disabled") !== "true");
     const i = bruikbaar.indexOf(k);
     toonTab(bruikbaar[(i + stap + bruikbaar.length) % bruikbaar.length].dataset.tab, true);
   });
@@ -711,7 +716,7 @@ function naamCel(lid) {
         ? t("Namen aanpassen werkt pas als update 006 in Supabase is uitgevoerd (zie de README).") : error);
       if (lid.rol === "beheerder" && account) {
         account.naam = naam;
-        $("#wie").textContent = t("Ingelogd als {naam} (beheerder)", { naam });
+        $("#wie").textContent = wieTekst();
       }
       meld("#commissie-ok", t("Naam gewijzigd in {naam}.", { naam }));
       laadCommissie();
@@ -956,7 +961,7 @@ $("#huisstijl-form").addEventListener("submit", async (e) => {
   const site = $("#h-site").value.trim().replace(/\/+$/, "");
   if (site && !/^https:\/\//.test(site)) return toonFout(t("Het websiteadres moet met https:// beginnen."));
   const rij = {
-    organisatie: $("#h-org").value.trim() || "Ondernemingsraad",
+    naam: $("#h-org").value.trim() || "Ondernemingsraad",
     site_url: site || null,
     thema: huidigThema(),
     bedrijf_website: $("#h-bedrijf").value.trim() || null,
@@ -965,10 +970,10 @@ $("#huisstijl-form").addEventListener("submit", async (e) => {
     const logo = $("#h-logo").files[0] || (gekozenLogo ? await dataUrlNaarPng(gekozenLogo) : null);
     if (logo) rij.logo_url = await uploadAfbeelding(logo, "logo");
   } catch (err) { return toonFout(err); }
-  const { error } = await db.from("app_instellingen").update(rij).eq("id", 1);
+  const { error } = await db.from("organisaties").update(rij).eq("id", instellingen.id || account.organisatie_id);
   if (error) {
-    return toonFout(/thema|bedrijf_website/.test(error.message)
-      ? t("De database kent het thema nog niet. Voer eenmalig supabase/updates/001-thema.sql uit in de SQL Editor van Supabase (zie de README).")
+    return toonFout(/organisaties/.test(error.message)
+      ? t("De database kent organisaties nog niet. Voer eenmalig supabase/updates/008-organisaties.sql uit in de SQL Editor van Supabase (zie de README).")
       : error);
   }
   $("#h-logo").value = "";
@@ -979,13 +984,83 @@ $("#huisstijl-form").addEventListener("submit", async (e) => {
   meld("#huisstijl-ok", t("Opgeslagen"));
 });
 
+/* ---------------- Organisaties (alleen platformbeheerder) ---------------- */
+
+const STATUSSEN = ["demo", "actief", "verlopen"];
+
+async function laadOrganisaties() {
+  const { data, error } = await db.rpc("organisaties_overzicht");
+  if (error) return toonFout(error);
+  $("#organisaties").replaceChildren(el("table", {},
+    el("thead", {}, el("tr", {},
+      el("th", { text: t("Organisatie") }), el("th", { text: t("Korte naam") }), el("th", { text: t("Beheerder") }),
+      el("th", { text: t("Kiescommissie") }), el("th", { text: t("Verkiezingen") }), el("th", { text: t("Status") }))),
+    el("tbody", {}, ...data.map((o) => {
+      const keuze = el("select", { "aria-label": t("Status van {naam}", { naam: o.naam }) },
+        ...STATUSSEN.map((s) => el("option", { value: s, text: t(s), selected: s === o.status })));
+      keuze.addEventListener("change", async () => {
+        wisFout();
+        const { error: err } = await db.rpc("organisatie_status", { p_id: o.id, p_status: keuze.value });
+        if (err) { keuze.value = o.status; return toonFout(err); }
+        o.status = keuze.value;
+        meld("#organisatie-ok", t("Status van {naam} is nu {status}.", { naam: o.naam, status: t(o.status) }));
+      });
+      const eigen = o.id === account.organisatie_id;
+      return el("tr", {},
+        el("td", {}, el("b", { text: o.naam }), eigen ? el("span", { class: "chip ok", text: t("jouw organisatie") }) : null),
+        el("td", { class: "mono", text: o.slug }),
+        el("td", { text: o.beheerders || "—" }),
+        el("td", { text: String(o.commissieleden) }),
+        el("td", { text: String(o.verkiezingen) }),
+        el("td", {}, eigen ? el("span", { text: t(o.status) }) : keuze));
+    }))));
+}
+
+// Korte naam voorstellen op basis van de naam ("OR Voorbeeld B.V." -> "or-voorbeeld-b-v").
+$("#o-naam").addEventListener("input", () => {
+  const slug = $("#o-slug");
+  if (slug.dataset.zelf) return;
+  slug.value = $("#o-naam").value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 41);
+});
+$("#o-slug").addEventListener("input", (e) => { e.currentTarget.dataset.zelf = "1"; });
+
+$("#organisatie-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  wisFout();
+  const form = e.currentTarget;
+  const naam = $("#o-naam").value.trim(), slug = $("#o-slug").value.trim().toLowerCase();
+  const bnaam = $("#o-bnaam").value.trim(), bemail = $("#o-bemail").value.trim().toLowerCase();
+  const { error } = await db.rpc("organisatie_aanmaken", {
+    p_naam: naam, p_slug: slug, p_beheerder_naam: bnaam, p_beheerder_email: bemail,
+  });
+  if (error) return toonFout(error);
+  form.reset();
+  delete $("#o-slug").dataset.zelf;
+  await laadOrganisaties();
+  // Uitnodigingsmail naar de nieuwe beheerder (zelfde functie als voor de commissie).
+  const { data, error: mailFout } = await db.functions.invoke("commissie-uitnodigen", { body: { email: bemail } });
+  if (!mailFout && data?.ok) {
+    meld("#organisatie-ok", t("{org} is aangemaakt. {naam} krijgt een uitnodigingsmail ({email}).", { org: naam, naam: bnaam, email: bemail }));
+  } else {
+    $("#organisatie-ok").textContent = t("{org} is aangemaakt, maar de uitnodigingsmail kon niet worden verstuurd. Stuur {naam} deze link om een account te maken: {link}", {
+      org: naam, naam: bnaam, link: `${siteAdres()}/index.html#registreren`,
+    });
+  }
+});
+
 /* ---------------- Start ---------------- */
 
 $("#uitloggen").addEventListener("click", uitloggen);
 
 (async function start() {
   account = await vereisLogin("beheerder");
-  $("#wie").textContent = t("Ingelogd als {naam} (beheerder)", { naam: account.naam });
+  $("#wie").textContent = wieTekst();
+  // Platformbeheerder: tabblad Organisaties tonen.
+  if (account.platformbeheerder) {
+    $("#knop-organisaties").hidden = false;
+    laadOrganisaties();
+  }
   $("#pagina").hidden = false;
   instellingen = await laadHuisstijl();
   toonHuisstijl();
@@ -993,5 +1068,5 @@ $("#uitloggen").addEventListener("click", uitloggen);
   await db.rpc("vernietigen_verlopen").then(() => {}, () => {});
   await Promise.all([laadVerkiezingen(), laadCommissie()]);
   werkTabsBij();
-  toonTab(tabKnoppen.some((k) => k.dataset.tab === bewaardeTab) ? bewaardeTab : "verkiezing");
+  toonTab(tabKnoppen.some((k) => !k.hidden && k.dataset.tab === bewaardeTab) ? bewaardeTab : "verkiezing");
 })();

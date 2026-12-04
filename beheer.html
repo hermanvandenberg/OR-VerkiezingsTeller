@@ -9,10 +9,10 @@
   <title>Beheer · OR-VerkiezingsTeller</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
   <link rel="icon" href="img/icoon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/stijl.css?v=20261126a">
-  <script src="js/modus.js?v=20261126a"></script>
-  <script defer src="js/vertalingen.js?v=20261126a"></script>
-  <script defer src="js/taal.js?v=20261126a"></script>
+  <link rel="stylesheet" href="css/stijl.css?v=20261204a">
+  <script src="js/modus.js?v=20261204a"></script>
+  <script defer src="js/vertalingen.js?v=20261204a"></script>
+  <script defer src="js/taal.js?v=20261204a"></script>
 </head>
 <body>
   <main class="wrap" id="pagina" hidden>
@@ -38,6 +38,7 @@
         <button type="button" role="tab" id="knop-versturen" data-tab="versturen" aria-controls="tab-versturen"><span class="nr">4</span>Versturen</button>
         <button type="button" role="tab" id="knop-commissie" data-tab="commissie" aria-controls="tab-commissie"><span class="nr">5</span>Kiescommissie</button>
         <button type="button" role="tab" id="knop-huisstijl" data-tab="huisstijl" aria-controls="tab-huisstijl"><span class="nr">6</span>Huisstijl</button>
+        <button type="button" role="tab" id="knop-organisaties" data-tab="organisaties" aria-controls="tab-organisaties" hidden><span class="nr">7</span>Organisaties</button>
       </nav>
       <div class="tab-inhoud">
     <!-- 1. Verkiezing -->
@@ -278,6 +279,23 @@
         <div class="rij"><button type="submit" class="knop">Huisstijl opslaan</button><button type="button" class="knop licht voorbeeld-stem">Voorbeeld stempagina</button><span id="huisstijl-ok" class="melding-ok" role="status"></span></div>
       </form>
     </section>
+
+    <!-- 7. Organisaties (alleen platformbeheerder) -->
+    <section class="kaart" id="tab-organisaties" data-tab="organisaties" role="tabpanel" aria-labelledby="knop-organisaties">
+      <h2>Organisaties</h2>
+      <p class="hint">Alleen jij als platformbeheerder ziet dit tabblad. Elke organisatie (OR) heeft een eigen huisstijl, eigen verkiezingen, een eigen kiescommissie en een eigen logboek. Je ziet hier niets van de kiezers, stemmen of het logboek van een andere organisatie.</p>
+      <div id="organisaties" class="tabel"></div>
+      <h3>Nieuwe organisatie</h3>
+      <form id="organisatie-form" class="velden" novalidate>
+        <label class="veld" for="o-naam">Naam<input id="o-naam" placeholder="OR Voorbeeld B.V." required maxlength="120"></label>
+        <label class="veld" for="o-slug">Korte naam <span class="uitleg">kleine letters, cijfers en streepjes, bijv. voorbeeld</span><input id="o-slug" placeholder="voorbeeld" required maxlength="41" autocomplete="off" spellcheck="false"></label>
+        <label class="veld" for="o-bnaam">Naam beheerder<input id="o-bnaam" placeholder="Naam" required></label>
+        <label class="veld" for="o-bemail">E-mail beheerder<input id="o-bemail" type="email" placeholder="naam@bedrijf.nl" required></label>
+        <div class="rij"><button type="submit" class="knop">Organisatie aanmaken</button></div>
+      </form>
+      <p class="hint">Een e-mailadres hoort bij precies één organisatie. De nieuwe beheerder krijgt een uitnodigingsmail en richt daarna zelf de huisstijl, verkiezingen en de kiescommissie in.</p>
+      <p id="organisatie-ok" class="melding-ok" role="status"></p>
+    </section>
       </div>
     </div>
   </main>
@@ -298,6 +316,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/beheer.js?v=20261126a"></script>
+  <script type="module" src="js/beheer.js?v=20261204a"></script>
 </body>
 </html>
