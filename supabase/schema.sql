@@ -3,6 +3,8 @@
 -- Plak dit hele bestand één keer in Supabase > SQL Editor en klik Run.
 -- Vervang eerst JOUW-EMAIL@BEDRIJF.NL (onderaan) door het e-mailadres
 -- van de beheerder.
+-- Voer daarna supabase/updates/008-organisaties.sql uit (meerdere
+-- organisaties); de updates 001 t/m 007 zitten al in dit bestand.
 -- =====================================================================
 
 create extension if not exists pgcrypto with schema extensions;
