@@ -4,7 +4,7 @@
   const pagina = (location.pathname.split("/").pop() || "index.html").replace(/\?.*$/, "");
   const lees = k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
   const schrijf = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
-  const m = pagina.match(/^versie-([a-f])\.html$/);
+  const m = pagina.match(/^versie-([a-g])\.html$/);
   if (m) schrijf("or-ontwerp", m[1]);
   const ontwerp = lees("or-ontwerp") || "d";
 
@@ -32,7 +32,7 @@
   const sep = () => { const s = document.createElement("span"); s.className = "pv-sep"; return s; };
   balk.append(link("index.html", "Overzicht", pagina === "index.html"), sep());
   const lab = document.createElement("span"); lab.className = "pv-label"; lab.textContent = "Ontwerp"; balk.append(lab);
-  "abcdef".split("").forEach(l => balk.append(link(`versie-${l}.html`, l.toUpperCase(), m && m[1] === l)));
+  "abcdefg".split("").forEach(l => balk.append(link(`versie-${l}.html`, l.toUpperCase(), m && m[1] === l)));
   balk.append(sep(), link("demo.html", "Demo", pagina === "demo.html"), link("kopen.html", "Kopen", pagina === "kopen.html"));
   document.body.append(balk);
 
