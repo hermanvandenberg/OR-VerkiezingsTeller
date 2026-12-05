@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OR-verkiezingen · Versie G</title>
+<meta name="description" content="Digitale OR-verkiezingen met een gewaarborgd stemgeheim. Anoniem stemmen, volgens de WOR, gehost in de EU.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="basis.css">
+<style>
+  /* Versie G: kleuren van E (diepgroen, goud, papierwit), opbouw van D (zakelijk raster, rollen,
+     beveiliging, prijstabel) en F (productvenster met tabbladen, schema anonimiteit, bento) */
+  :root {
+    --display: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; --body: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --groen: #14403a; --groen-2: #1d5850; --groen-3: #2c6b61; --goud: #9a7b3a; --goud-licht: #d9c08a;
+    --bg: #fcfcfa; --surface: #ffffff; --vlak: #f3f4f1; --sunk: #eceee9; --line: #d9ddd8;
+    --ink: #1b2422; --muted: #57635f; --petrol: #14403a; --petrol-soft: #e3ece9; --on-petrol: #ffffff;
+    --op-groen: #eef4f2; --op-groen-muted: #b5cbc5; --rand-groen: #2f5f57; --r: 8px;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --groen: #0f2f2b; --groen-2: #184a43; --groen-3: #22594f; --goud: #d4b36b; --goud-licht: #d4b36b;
+    --bg: #111614; --surface: #161d1b; --vlak: #1a2220; --sunk: #0d1211; --line: #2c3633;
+    --ink: #e5ebe8; --muted: #9eaaa5; --petrol: #8fd0c3; --petrol-soft: #1a332f; --on-petrol: #0d1412; --rand-groen: #2a4a45; } }
+  :root[data-theme="dark"] {
+    --groen: #0f2f2b; --groen-2: #184a43; --groen-3: #22594f; --goud: #d4b36b; --goud-licht: #d4b36b;
+    --bg: #111614; --surface: #161d1b; --vlak: #1a2220; --sunk: #0d1211; --line: #2c3633;
+    --ink: #e5ebe8; --muted: #9eaaa5; --petrol: #8fd0c3; --petrol-soft: #1a332f; --on-petrol: #0d1412; --rand-groen: #2a4a45; }
+  body { background: var(--bg); font-size: 16px; }
+  h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
+  .wrap { max-width: 1160px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .knop { border-radius: 4px; font-weight: 600; padding: 12px 20px; }
+  .knop.wit { background: #fff; color: #14403a; }
+  .knop.rand-wit { background: transparent; color: #fff; border: 1px solid #5f8b83; }
+  .eyebrow { font: 500 13px var(--mono); color: var(--goud); letter-spacing: .04em; text-transform: uppercase; }
+
+  /* kop (D) */
+  .util { background: var(--groen); color: var(--op-groen-muted); font-size: 13px; border-bottom: 1px solid var(--rand-groen); }
+  .util .wrap { display: flex; justify-content: space-between; gap: 12px; min-height: 36px; align-items: center; flex-wrap: wrap; }
+  .util a { color: var(--op-groen); text-decoration: none; }
+  .nav { background: var(--groen); position: sticky; top: 0; z-index: 10; }
+  .nav .wrap { display: flex; align-items: center; gap: 32px; min-height: 68px; }
+  .nav .merk { color: #fff; font-family: var(--body); font-weight: 700; font-size: 17px; }
+  .nav .merk svg { color: var(--groen); background: #fff; border-radius: 9px; }
+  .nav nav { display: flex; gap: 26px; font-size: 15px; font-weight: 500; margin-right: auto; }
+  .nav nav a, .nav .inlog { color: var(--op-groen); text-decoration: none; }
+  .nav .inlog { font-weight: 500; font-size: 15px; }
+  .nav .knop { background: #fff; color: #14403a; padding: 10px 18px; }
+  @media (max-width: 860px) { .nav nav, .nav .inlog { display: none; } .nav .wrap { justify-content: space-between; } }
+
+  /* hero: tekst (D) en productvenster met tabbladen (F), op diepgroen (E) */
+  .hero { background: var(--groen); color: #fff; padding: 64px 0 0; position: relative; }
+  .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: var(--bg); }
+  .hero .wrap { position: relative; z-index: 1; }
+  .hero-tekst { display: grid; grid-template-columns: 7fr 5fr; gap: 56px; align-items: end; }
+  @media (max-width: 900px) { .hero-tekst { grid-template-columns: 1fr; gap: 28px; } }
+  .hero .eyebrow { color: var(--goud-licht); }
+  .hero h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.06; margin-top: 16px; font-weight: 600; }
+  .hero .lead { font-size: 19px; color: #d3e1dd; margin-top: 20px; max-width: 32em; }
+  .hero .rij { margin-top: 30px; }
+  .hero .klein-print { margin-top: 14px; font-size: 13px; color: var(--op-groen-muted); }
+  .pil { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 500; border: 1px solid var(--rand-groen); border-radius: 999px; padding: 5px 14px 5px 6px; color: var(--op-groen); width: fit-content; }
+  .pil b { background: var(--goud); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; }
+  .kerncijfers { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rand-groen); }
+  .kerncijfers div { padding: 16px 0; border-bottom: 1px solid var(--rand-groen); display: grid; gap: 2px; }
+  .kerncijfers div:nth-child(odd) { padding-right: 16px; border-right: 1px solid var(--rand-groen); }
+  .kerncijfers div:nth-child(even) { padding-left: 16px; }
+  .kerncijfers b { font-size: 26px; font-weight: 600; color: #fff; }
+  .kerncijfers span { font-size: 14px; color: var(--op-groen-muted); }
+
+  .product { margin-top: 48px; display: grid; gap: 14px; justify-items: center; }
+  .tabs { display: inline-flex; gap: 4px; background: var(--groen-2); border-radius: 999px; padding: 4px; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font: 600 14px var(--body); border: 0; background: transparent; color: var(--op-groen-muted); padding: 8px 18px; border-radius: 999px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: #fff; color: #14403a; }
+  .venster { width: 100%; max-width: 1060px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 30px 70px -30px rgb(0 0 0 / .5); overflow: hidden; text-align: left; }
+  .venster .balk { display: flex; gap: 8px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--vlak); }
+  .venster .balk i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .venster .balk span { margin-left: 10px; font: 500 12px var(--mono); color: var(--muted); }
+  .app-lijf { display: grid; grid-template-columns: 170px 1fr; min-height: 380px; }
+  @media (max-width: 640px) { .app-lijf { grid-template-columns: 1fr; } .app-menu { display: none; } }
+  .app-menu { background: var(--vlak); border-right: 1px solid var(--line); padding: 14px 8px; display: grid; gap: 2px; align-content: start; font-size: 14px; }
+  .app-menu span { padding: 7px 10px; border-radius: 4px; color: var(--muted); }
+  @media (max-width: 640px) { .app-menu { display: none; } }
+  .app-menu span.aan { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--goud); }
+  .paneel { padding: 22px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .paneel[hidden] { display: none; }
+  .paneel-kop { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .paneel-kop h3 { font-size: 19px; }
+  .b-raster { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 720px) { .b-raster { grid-template-columns: 1fr 1fr; } }
+  .stat { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+  .stat small { color: var(--muted); font-size: 13px; }
+  .stat b { display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .voortgang { height: 6px; background: var(--sunk); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .voortgang i { display: block; height: 100%; background: var(--groen-3); border-radius: 3px; }
+  .twee-kol { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
+  @media (max-width: 720px) { .twee-kol { grid-template-columns: 1fr; } }
+  .blok { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .blok h4 { margin: 0; font-size: 14px; font-weight: 600; }
+  .blok table { font-size: 14px; }
+  .blok td { padding: 7px 4px; }
+  .blok td:last-child { text-align: right; white-space: nowrap; }
+  .stappen-mini { display: grid; gap: 10px; font-size: 14px; }
+  .stappen-mini div { display: flex; gap: 10px; align-items: center; }
+  .stappen-mini .bol { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--groen-3); color: #fff; flex: none; }
+  .stappen-mini .bol.nu { background: var(--goud); }
+  .stappen-mini .bol.later { background: var(--sunk); color: var(--muted); }
+  .telefoon-rij { display: grid; grid-template-columns: 300px 1fr; gap: 32px; align-items: center; }
+  @media (max-width: 720px) { .telefoon-rij { grid-template-columns: 1fr; } }
+  .telefoon { border: 8px solid var(--ink); border-radius: 30px; padding: 18px 14px; display: grid; gap: 10px; background: var(--bg); max-width: 300px; margin: 0 auto; width: 100%; }
+  .optie { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 14px; }
+  .optie.aan { border-color: var(--groen-3); background: var(--petrol-soft); }
+  .optie .r { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+  .optie.aan .r { border: 6px solid var(--groen-3); }
+  .uitslag-balk { display: grid; gap: 4px; font-size: 14px; }
+  .uitslag-balk .b { height: 10px; background: var(--sunk); border-radius: 5px; overflow: hidden; }
+  .uitslag-balk .b i { display: block; height: 100%; background: var(--groen-3); border-radius: 5px; }
+  .zegel { width: 58px; height: 58px; border-radius: 50%; border: 2px solid var(--goud); color: var(--goud); display: grid; place-items: center; font: 600 9px/1.15 var(--body); text-align: center; letter-spacing: .06em; text-transform: uppercase; flex: none; }
+
+  /* vertrouwen (D) */
+  .vertrouwen { border-bottom: 1px solid var(--line); }
+  .vertrouwen .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 860px) { .vertrouwen .wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .vertrouwen .item { display: flex; gap: 12px; align-items: center; padding: 24px 16px; border-right: 1px solid var(--line); font-size: 14px; }
+  .vertrouwen .item:last-child { border-right: 0; }
+  @media (max-width: 860px) { .vertrouwen .item:nth-child(2) { border-right: 0; } .vertrouwen .item:nth-child(-n+2) { border-bottom: 1px solid var(--line); } }
+  @media (max-width: 520px) { .vertrouwen .wrap { grid-template-columns: 1fr; } .vertrouwen .item { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px 0; } .vertrouwen .item:last-child { border-bottom: 0; } }
+  @media (max-width: 640px) { .hero { padding-top: 36px; } .util .wrap > span:first-child { display: none; } .util .wrap { justify-content: flex-end; } }
+  .vertrouwen svg, .functie-icoon { width: 28px; height: 28px; color: var(--goud); flex: none; }
+  .vertrouwen b { display: block; font-size: 15px; }
+  .vertrouwen span { color: var(--muted); }
+
+  section { padding: 96px 0; }
+  .vlak { background: var(--vlak); border-block: 1px solid var(--line); }
+  .kop2 { display: grid; gap: 12px; max-width: 700px; margin-bottom: 48px; }
+  .kop2.midden { margin-left: auto; margin-right: auto; text-align: center; justify-items: center; }
+  .kop2 h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.12; }
+  .kop2 p { color: var(--muted); font-size: 18px; }
+
+  /* schema anonimiteit (F) */
+  .schema { max-width: 920px; margin: 0 auto; }
+  .schema svg { width: 100%; height: auto; display: block; }
+  .schema text { font-family: var(--body); }
+  .schema-uitleg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 920px; margin: 40px auto 0; border-top: 1px solid var(--line); }
+  @media (max-width: 760px) { .schema-uitleg { grid-template-columns: 1fr; gap: 0; } }
+  .schema-uitleg div { padding-top: 18px; display: grid; gap: 6px; }
+  .schema-uitleg b { font-size: 16px; }
+  .schema-uitleg span { color: var(--muted); font-size: 15px; }
+
+  /* rollen (D) */
+  .rollen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  @media (max-width: 860px) { .rollen { grid-template-columns: 1fr; } }
+  .rollen > div { background: var(--surface); padding: 28px; display: grid; gap: 10px; align-content: start; }
+  .rollen ul { margin: 0; padding-left: 18px; color: var(--muted); display: grid; gap: 6px; font-size: 15px; }
+  .rollen .rol { font: 500 12px var(--mono); color: var(--goud); text-transform: uppercase; letter-spacing: .06em; }
+  .rollen h3 { font-size: 20px; }
+
+  /* functies als bento (F) met iconen (D) */
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .bento > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 26px; display: grid; gap: 10px; align-content: start; }
+  .bento h3 { font-size: 18px; }
+  .bento p { color: var(--muted); font-size: 15px; }
+  .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; }
+  @media (max-width: 860px) { .bento > div { grid-column: span 6; } }
+  .bento .groot-getal { font-size: 46px; font-weight: 600; color: var(--groen); line-height: 1; letter-spacing: -0.03em; }
+  :root[data-theme="dark"] .bento .groot-getal { color: var(--petrol); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bento .groot-getal { color: var(--petrol); } }
+  .bento .binnenkort { border-style: dashed; background: transparent; }
+  .label-goud { font: 500 12px var(--mono); color: var(--goud); text-transform: uppercase; letter-spacing: .06em; }
+
+  /* beveiliging (D) op diepgroen */
+  .donker { background: var(--groen); color: var(--op-groen); }
+  .donker .kop2 p { color: var(--op-groen-muted); }
+  .donker .eyebrow { color: var(--goud-licht); }
+  .beveiliging { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+  @media (max-width: 860px) { .beveiliging { grid-template-columns: 1fr; gap: 8px; } }
+  .maatregelen { display: grid; border-top: 1px solid var(--rand-groen); }
+  .maatregelen div { display: grid; grid-template-columns: 180px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--rand-groen); font-size: 15px; }
+  @media (max-width: 560px) { .maatregelen div { grid-template-columns: 1fr; gap: 4px; } }
+  .maatregelen b { color: #fff; font-weight: 600; }
+  .maatregelen span { color: var(--op-groen-muted); }
+
+  /* prijzen (D) */
+  .prijstabel { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+  .prijstabel table { min-width: 680px; font-size: 15px; }
+  .prijstabel th, .prijstabel td { padding: 14px 18px; text-align: center; }
+  .prijstabel th:first-child, .prijstabel td:first-child { text-align: left; color: var(--muted); }
+  .prijstabel thead th { vertical-align: top; padding-top: 24px; padding-bottom: 20px; background: var(--vlak); font-size: 16px; }
+  .prijstabel thead .bedrag { display: block; font-size: 34px; font-weight: 600; color: var(--ink); margin: 6px 0 2px; }
+  .prijstabel thead small { display: block; color: var(--muted); font-weight: 400; margin-bottom: 12px; }
+  .prijstabel .uit { background: color-mix(in srgb, var(--goud) 7%, var(--surface)); }
+  .prijstabel thead .uit { background: color-mix(in srgb, var(--goud) 14%, var(--surface)); box-shadow: inset 0 3px 0 var(--goud); }
+  .v { color: var(--ok); font-weight: 700; } .x { color: var(--muted); }
+
+  /* vragen (D) */
+  .abo { margin-top: 20px; display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 24px 32px; align-items: center; padding: 24px 28px; border-radius: var(--r); background: var(--groen); color: #fff; box-shadow: inset 0 3px 0 var(--goud); }
+  .abo h3 { font-size: 20px; margin: 6px 0; color: #fff; }
+  .abo p { color: rgb(255 255 255 / .8); font-size: 15px; max-width: 40em; }
+  .abo-label { font: 500 12px var(--mono, monospace); letter-spacing: .08em; text-transform: uppercase; color: #e2c98a; }
+  .abo-bedrag { display: flex; gap: 24px; }
+  .abo-bedrag b { display: block; font-size: 30px; font-weight: 600; }
+  .abo-bedrag small { color: rgb(255 255 255 / .75); }
+  .abo .knop { background: #fff; color: var(--groen); white-space: nowrap; }
+  @media (max-width: 860px) { .abo { grid-template-columns: minmax(0,1fr); padding: 22px; } }
+  .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 56px; }
+  @media (max-width: 860px) { .faq { grid-template-columns: 1fr; } }
+  .faq div { border-top: 1px solid var(--line); padding-top: 18px; }
+  .faq h3 { font-size: 17px; margin-bottom: 6px; }
+  .faq p { color: var(--muted); font-size: 15px; }
+
+  /* slot (F) */
+  .slot { background: var(--groen); color: #fff; border-radius: 12px; padding: 56px 32px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; position: relative; overflow: hidden; }
+  @media (max-width: 760px) { .slot { grid-template-columns: 1fr; text-align: left; } }
+  .slot h2 { font-size: clamp(26px, 3.4vw, 38px); }
+  .slot p { color: var(--op-groen-muted); font-size: 18px; margin-top: 8px; }
+  .slot .rij { justify-content: flex-end; }
+  @media (max-width: 760px) { .slot .rij { justify-content: flex-start; } }
+
+  /* voet (D) */
+  footer { background: var(--groen); color: var(--op-groen-muted); font-size: 14px; padding: 56px 0 40px; margin-top: 96px; }
+  footer .kolommen { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; }
+  @media (max-width: 760px) { footer .kolommen { grid-template-columns: 1fr 1fr; } }
+  footer .kolommen div { display: grid; gap: 8px; align-content: start; }
+  footer b { color: #fff; }
+  footer a { color: var(--op-groen-muted); text-decoration: none; }
+  footer a:hover { color: #fff; }
+  footer .onder { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--rand-groen); margin-top: 40px; padding-top: 20px; }
+</style>
+</head>
+<body>
+<div class="util"><div class="wrap"><span>Voor ondernemingsraden en kiescommissies in Nederland</span><span><a href="#">Contact</a> · <a href="#">English</a></span></div></div>
+<header class="nav"><div class="wrap">
+  <a class="merk" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="currentColor"/><g transform="rotate(-8 24 15)"><rect x="15.5" y="5" width="17" height="20" rx="2" fill="#fff"/><path d="M19.5 15.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="9" y="22" width="30" height="19" rx="3" fill="#fff"/><rect x="16" y="22" width="16" height="2.6" rx="1.3" fill="currentColor"/><text x="24" y="37" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="10" fill="currentColor">OR</text></svg>OR-verkiezingen</a>
+  <nav><a href="#product">Product</a><a href="#anoniem">Anonimiteit</a><a href="#functies">Functies</a><a href="#prijzen">Prijzen</a><a href="#vragen">Vragen</a></nav>
+  <a class="inlog" href="#">Inloggen</a>
+  <a class="knop" href="demo.html">Demo starten</a>
+</div></header>
+
+<main>
+  <div class="hero" id="product"><div class="wrap">
+    <div class="hero-tekst">
+      <div>
+        <span class="pil"><b>Binnenkort</b> Kandidaatstelling, vakbonden en WOR-tijdlijn</span>
+        <h1>De OR-verkiezing betrouwbaar en volledig digitaal</h1>
+        <p class="lead">Eén platform voor de kiescommissie: kiezerslijst, kandidaten, uitnodigingen, stemmen en uitslag. Elke stem is aantoonbaar anoniem, ook voor de beheerder. De gegevens staan in de EU.</p>
+        <div class="rij"><a class="knop wit" href="demo.html">Start een gratis demo</a><a class="knop rand-wit" href="#prijzen">Prijzen bekijken</a></div>
+        <p class="klein-print">Geen account of betaalgegevens nodig. Wat je in de demo invult, neem je mee.</p>
+      </div>
+      <div class="kerncijfers" aria-label="Kort">
+        <div><b>100%</b><span>anoniem, stem los van kiezer</span></div>
+        <div><b>1 minuut</b><span>om te stemmen, zonder account</span></div>
+        <div><b>3 talen</b><span>Nederlands, Engels en Duits</span></div>
+        <div><b>EU</b><span>database en back-ups</span></div>
+      </div>
+    </div>
+
+    <div class="product">
+      <div class="tabs" role="tablist" aria-label="Bekijk het product">
+        <button role="tab" aria-selected="true" data-tab="beheer">Beheer</button>
+        <button role="tab" aria-selected="false" data-tab="stem">Stembiljet</button>
+        <button role="tab" aria-selected="false" data-tab="uitslag">Uitslag</button>
+      </div>
+      <div class="venster">
+        <div class="balk"><i></i><i></i><i></i><span>app.or-verkiezingen.com</span></div>
+        <div class="app-lijf">
+          <div class="app-menu" aria-hidden="true"><span class="aan">Overzicht</span><span>Kandidaten</span><span>Kiezers</span><span>Uitnodigingen</span><span>Commissie</span><span>Logboek</span></div>
+
+          <div class="paneel" data-paneel="beheer">
+            <div class="paneel-kop"><h3>OR-verkiezing 2027</h3><span class="chip ok">Stemperiode open · sluit vrijdag 17:00</span></div>
+            <div class="b-raster">
+              <div class="stat"><small>Kiezers</small><b>214</b></div>
+              <div class="stat"><small>Gestemd</small><b>146</b><div class="voortgang"><i style="width:68%"></i></div></div>
+              <div class="stat"><small>Kandidaten</small><b>9</b></div>
+              <div class="stat"><small>Zetels</small><b>7</b></div>
+            </div>
+            <div class="twee-kol">
+              <div class="blok"><h4>Logboek</h4><table><tbody>
+                <tr><td>Uitnodigingen verstuurd aan 214 kiezers</td><td class="hint">ma 08:05</td></tr>
+                <tr><td>Commissielid ingelogd</td><td class="hint">di 16:12</td></tr>
+                <tr><td>Stemperiode geopend</td><td class="hint">ma 08:00</td></tr>
+              </tbody></table></div>
+              <div class="blok"><h4>Tijdlijn</h4><div class="stappen-mini">
+                <div><span class="bol">✓</span>Kandidatenlijst vastgesteld</div>
+                <div><span class="bol">✓</span>Uitnodigingen verstuurd</div>
+                <div><span class="bol nu">3</span><b>Stemmen</b></div>
+                <div><span class="bol later">4</span>Uitslag vaststellen</div>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="paneel" data-paneel="stem" hidden>
+            <div class="telefoon-rij">
+              <div class="telefoon">
+                <span class="chip ok" style="width:fit-content">Jouw stem is 100% anoniem</span>
+                <strong>Kies één kandidaat</strong>
+                <div class="optie">Sanne Jansen<span class="r"></span></div>
+                <div class="optie aan">Mohamed Bakker<span class="r"></span></div>
+                <div class="optie">Lisa de Vries<span class="r"></span></div>
+                <div class="optie">Blanco<span class="r"></span></div>
+                <span class="knop" style="text-align:center">Stem uitbrengen</span>
+              </div>
+              <div class="stapel" style="gap:12px">
+                <span class="label-goud">Voor de kiezer</span>
+                <h3 style="font-size:24px">Stemmen in een minuut</h3>
+                <p class="hint" style="font-size:16px">Collega's openen hun persoonlijke link op telefoon of computer. Geen account, geen app. Het stembiljet toont jullie logo en kleuren, in het Nederlands, Engels of Duits.</p>
+                <p class="hint" style="font-size:16px">Na een bevestiging is de stem definitief. De link werkt daarna niet meer.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="paneel" data-paneel="uitslag" hidden>
+            <div class="paneel-kop"><div><h3>Proces-verbaal van de uitslag</h3><span class="hint">OR-verkiezing 2027 · stemperiode 8 t/m 12 maart</span></div><span class="zegel">Geheime<br>stemming</span></div>
+            <div class="twee-kol">
+              <div class="blok" style="gap:14px">
+                <div class="uitslag-balk"><div class="rij" style="justify-content:space-between"><span>Mohamed Bakker</span><b>58</b></div><div class="b"><i style="width:100%"></i></div></div>
+                <div class="uitslag-balk"><div class="rij" style="justify-content:space-between"><span>Sanne Jansen</span><b>42</b></div><div class="b"><i style="width:72%"></i></div></div>
+                <div class="uitslag-balk"><div class="rij" style="justify-content:space-between"><span>Lisa de Vries</span><b>34</b></div><div class="b"><i style="width:59%"></i></div></div>
+                <div class="uitslag-balk"><div class="rij" style="justify-content:space-between"><span>Blanco</span><b>3</b></div><div class="b"><i style="width:5%"></i></div></div>
+              </div>
+              <div class="blok"><h4>Samenvatting</h4><table><tbody>
+                <tr><td>Uitgebrachte stemmen</td><td><b>137</b></td></tr>
+                <tr><td>Opkomst</td><td><b>64%</b></td></tr>
+                <tr><td>Stemmen vernietigd</td><td>over 3 maanden</td></tr>
+              </tbody></table><span class="knop licht klein" style="width:fit-content">Download pdf</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="vertrouwen"><div class="wrap">
+    <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><div><b>100% anoniem</b><span>Stem los van kiezer</span></div></div>
+    <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><div><b>Hosting in de EU</b><span>AVG-proof ingericht</span></div></div>
+    <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg><div><b>Tweestapsverificatie</b><span>Voor elke commissielogin</span></div></div>
+    <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg><div><b>Volgens de WOR</b><span>Uw kiesreglement leidend</span></div></div>
+  </div></div>
+
+  <section id="anoniem"><div class="wrap">
+    <div class="kop2 midden"><span class="eyebrow">Stemgeheim</span><h2>Zo blijft elke stem anoniem</h2><p>Op het moment van stemmen wordt alleen bijgehouden dát iemand gestemd heeft. De stem zelf gaat zonder naam, adres of tijdstip in een aparte bak.</p></div>
+    <div class="schema" role="img" aria-label="Schema: de kiezer gebruikt een stemlink. Daarna gaat 'heeft gestemd' naar de kiezerslijst en de stem zonder naam naar de stembus. Tussen beide is geen koppeling.">
+      <svg viewBox="0 0 900 260">
+        <rect x="10" y="95" width="170" height="70" rx="8" fill="var(--vlak)" stroke="var(--line)"/>
+        <text x="95" y="125" text-anchor="middle" font-size="16" font-weight="600" fill="var(--ink)">Kiezer</text>
+        <text x="95" y="146" text-anchor="middle" font-size="13" fill="var(--muted)">persoonlijke link</text>
+        <path d="M180 130 H300" stroke="var(--muted)" stroke-width="2" fill="none" marker-end="url(#pijl)"/>
+        <rect x="300" y="95" width="180" height="70" rx="8" fill="var(--groen)"/>
+        <text x="390" y="125" text-anchor="middle" font-size="16" font-weight="600" fill="#ffffff">Stem uitbrengen</text>
+        <text x="390" y="146" text-anchor="middle" font-size="13" fill="#b5cbc5">link wordt ongeldig</text>
+        <path d="M480 115 C540 115 540 50 610 50" stroke="var(--muted)" stroke-width="2" fill="none" marker-end="url(#pijl)"/>
+        <path d="M480 145 C540 145 540 210 610 210" stroke="var(--muted)" stroke-width="2" fill="none" marker-end="url(#pijl)"/>
+        <rect x="610" y="15" width="280" height="70" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="750" y="45" text-anchor="middle" font-size="16" font-weight="600" fill="var(--ink)">Kiezerslijst</text>
+        <text x="750" y="66" text-anchor="middle" font-size="13" fill="var(--muted)">alleen: heeft gestemd ✓</text>
+        <rect x="610" y="175" width="280" height="70" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="750" y="205" text-anchor="middle" font-size="16" font-weight="600" fill="var(--ink)">Stembus</text>
+        <text x="750" y="226" text-anchor="middle" font-size="13" fill="var(--muted)">alleen: de keuze, geen naam of tijd</text>
+        <path d="M750 92 V168" stroke="var(--goud)" stroke-width="2.5" stroke-dasharray="6 6"/>
+        <rect x="686" y="116" width="128" height="28" rx="14" fill="var(--bg)" stroke="var(--goud)"/>
+        <text x="750" y="135" text-anchor="middle" font-size="13" font-weight="600" fill="var(--goud)">geen koppeling</text>
+        <defs><marker id="pijl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+      </svg>
+    </div>
+    <div class="schema-uitleg">
+      <div><b>Geen naam, geen tijdstip</b><span>Een stem wordt opgeslagen zonder wie, wanneer of vanaf welk adres.</span></div>
+      <div><b>Eén persoon, één stem</b><span>Elke kiezer krijgt een ondertekende link die precies één keer werkt.</span></div>
+      <div><b>Ook niet voor ons</b><span>Wie de database beheert, vindt daar geen koppeling tussen kiezer en keuze.</span></div>
+    </div>
+  </div></section>
+
+  <section class="vlak"><div class="wrap">
+    <div class="kop2"><span class="eyebrow">Voor wie</span><h2>Iedereen ziet precies wat hij nodig heeft, en niet meer</h2><p>Rollen zijn strikt gescheiden en liggen vast in de database. Zo blijft het stemgeheim gewaarborgd en kan de kiescommissie haar werk doen.</p></div>
+    <div class="rollen">
+      <div><span class="rol">Beheerder</span><h3>Richt de verkiezing in</h3><ul><li>Instellingen, huisstijl en stemperiode</li><li>Kiezerslijst uit Excel, CSV of Outlook</li><li>Commissieleden uitnodigen</li></ul></div>
+      <div><span class="rol">Kiescommissie</span><h3>Bewaakt het proces</h3><ul><li>Opkomst volgen tijdens de stemperiode</li><li>Uitslag na sluiting, als pdf</li><li>Logboek van alle handelingen</li></ul></div>
+      <div><span class="rol">Kiezer</span><h3>Stemt in een minuut</h3><ul><li>Persoonlijke, eenmalige stemlink</li><li>Op telefoon, tablet of computer</li><li>In het Nederlands, Engels of Duits</li></ul></div>
+    </div>
+  </div></section>
+
+  <section id="functies"><div class="wrap">
+    <div class="kop2"><span class="eyebrow">Functies</span><h2>Alles voor een zorgvuldige verkiezing</h2><p>Gebouwd door een OR-voorzitter, getest in een echte verkiezing.</p></div>
+    <div class="bento">
+      <div class="s4"><svg class="functie-icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg><h3>Kiezerslijst in één keer</h3><p>Plak adressen uit Outlook of lees een Excel- of CSV-bestand in. Dubbele en ongeldige adressen worden eruit gehaald.</p></div>
+      <div class="s2"><span class="groot-getal">2FA</span><h3>voor iedere login</h3><p>Tot vijf persoonlijke commissieaccounts.</p></div>
+      <div class="s2"><span class="groot-getal">3</span><h3>talen</h3><p>Nederlands, Engels en Duits.</p></div>
+      <div class="s4"><svg class="functie-icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><h3>Uitnodigen zoals het bij jullie past</h3><p>Automatisch versturen, of via Word-samenvoegen vanuit je eigen Outlook als IT dat liever heeft. Herinneringen gaan alleen naar wie nog niet stemde.</p></div>
+      <div class="s3"><svg class="functie-icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg><h3>Jullie huisstijl</h3><p>Logo uploaden of de kleuren van de bedrijfswebsite ophalen. Zichtbaar op het stembiljet en in de mail.</p></div>
+      <div class="s3"><svg class="functie-icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><h3>Uitslag als pdf</h3><p>Direct na sluiting, met opkomst en stemmen per kandidaat, klaar voor de bekendmaking.</p></div>
+      <div class="s3 binnenkort"><span class="label-goud">Binnenkort</span><h3>Het hele voortraject volgens de WOR</h3><p>Kies de stemdag en de tijdlijn rekent alle termijnen terug uit jullie kiesreglement: aankondiging, kiezerslijst, kandidaatstelling, bezwaar en uitslag.</p></div>
+      <div class="s3 binnenkort"><span class="label-goud">Binnenkort</span><h3>Kandidaatstelling en vakbonden</h3><p>Collega's melden zich online aan, vakbonden leveren elk hun eigen kandidatenlijst aan. Met kiesgroepen en tussentijdse verkiezingen.</p></div>
+    </div>
+  </div></section>
+
+  <section class="donker" id="beveiliging"><div class="wrap beveiliging">
+    <div class="kop2" style="margin:0"><span class="eyebrow">Beveiliging en privacy</span><h2>Ontworpen zodat niemand een stem kan herleiden</h2><p>Ook de beheerder niet, en wij ook niet. Dat is geen belofte op papier, maar zo is de database gebouwd.</p><div class="rij" style="margin-top:12px"><a class="knop wit" href="#">Beveiligingsbeschrijving (pdf)</a></div></div>
+    <div class="maatregelen">
+      <div><b>Gescheiden opslag</b><span>Wie gestemd heeft en wat er gestemd is, worden apart opgeslagen zonder koppeling.</span></div>
+      <div><b>Geen tijdstip</b><span>Een stem heeft geen naam, e-mailadres of tijdstip.</span></div>
+      <div><b>Eenmalige links</b><span>Ondertekende stemlinks die één keer werken.</span></div>
+      <div><b>Toegang</b><span>Persoonlijke logins met verplichte tweestapsverificatie, rechten per rol.</span></div>
+      <div><b>Per organisatie</b><span>Elke OR heeft een eigen, afgeschermde omgeving.</span></div>
+      <div><b>Bewaartermijn</b><span>Stemmen worden standaard drie maanden na sluiting automatisch vernietigd.</span></div>
+      <div><b>Locatie</b><span>Database en back-ups in de Europese Unie.</span></div>
+    </div>
+  </div></section>
+
+  <section id="prijzen"><div class="wrap">
+    <div class="kop2"><span class="eyebrow">Prijzen</span><h2>Per verkiezing of als jaarabonnement</h2><p>Geen kosten per kiezer. Per verkiezing betaal je één vaste prijs, inclusief stemperiode, uitslag en twaalf maanden toegang. Prijzen excl. btw.</p></div>
+    <div class="prijstabel"><table>
+      <thead><tr><th></th>
+        <th>Klein<span class="bedrag">€395</span><small>tot 100 kiezers</small><a class="knop licht klein" href="kopen.html?pakket=klein">Kiezen</a></th>
+        <th class="uit">Middel<span class="bedrag">€595</span><small>tot 300 kiezers</small><a class="knop klein" href="kopen.html?pakket=middel">Kiezen</a></th>
+        <th>Groot<span class="bedrag">€895</span><small>tot 1.000 kiezers</small><a class="knop licht klein" href="kopen.html?pakket=groot">Kiezen</a></th></tr></thead>
+      <tbody>
+        <tr><td>Commissieleden</td><td>2</td><td class="uit">5</td><td>5</td></tr>
+        <tr><td>Anoniem stemmen, 3 talen</td><td class="v">✓</td><td class="uit v">✓</td><td class="v">✓</td></tr>
+        <tr><td>Eigen logo en kleuren</td><td class="v">✓</td><td class="uit v">✓</td><td class="v">✓</td></tr>
+        <tr><td>Uitnodigen via Word-samenvoegen</td><td class="v">✓</td><td class="uit v">✓</td><td class="v">✓</td></tr>
+        <tr><td>Automatisch mailen</td><td class="x">–</td><td class="uit v">✓</td><td class="v">✓</td></tr>
+        <tr><td>Kiesgroepen</td><td class="x">–</td><td class="uit x">–</td><td class="v">✓</td></tr>
+        <tr><td>Hulp bij inrichten</td><td class="x">–</td><td class="uit x">–</td><td class="v">✓</td></tr>
+      </tbody>
+    </table></div>
+    <div class="abo">
+      <div class="abo-tekst"><span class="abo-label">Nieuw · Jaarabonnement</span>
+        <h3>Eén abonnement voor je OR, elk jaar voordeliger</h3>
+        <p>Alle verkiezingen van je ondernemingsraad, ook tussentijdse, zonder opnieuw te kopen. Het abonnement hoort vast bij één orgaan: een COR, GOR of OC neemt een eigen abonnement.</p></div>
+      <div class="abo-bedrag"><div><b>€500</b><small>eerste jaar</small></div><div><b>€250</b><small>per jaar daarna</small></div></div>
+      <a class="knop" href="kopen.html?soort=abonnement">Abonnement nemen</a>
+    </div>
+    <p class="hint" style="margin-top:14px">Meer dan 1.000 kiezers? <a href="#">Vraag een offerte aan.</a></p>
+  </div></section>
+
+  <section class="vlak" id="vragen"><div class="wrap">
+    <div class="kop2"><span class="eyebrow">Veelgestelde vragen</span><h2>Goed om te weten</h2></div>
+    <div class="faq">
+      <div><h3>Kan ik het eerst proberen?</h3><p>Ja. In de demo richt je zonder account een verkiezing in en breng je proefstemmen uit. Na aankoop gaat alles mee.</p></div>
+      <div><h3>Hoe weet ik dat het anoniem is?</h3><p>Stem en kiezer worden apart opgeslagen. De beveiligingsbeschrijving legt uit hoe, zodat je het ook in je kiesreglement kunt opnemen.</p></div>
+      <div><h3>Werkt het met ons kiesreglement?</h3><p>Ja. Jullie kiesreglement is leidend. Zetels, termijnen en de stemperiode stel je zelf in.</p></div>
+      <div><h3>Krijgen we een verwerkersovereenkomst?</h3><p>Ja. Jullie zijn verwerkingsverantwoordelijke, wij zijn verwerker. De overeenkomst sluit je bij aankoop af.</p></div>
+      <div><h3>Wat is het verschil tussen los en een abonnement?</h3><p>Los betaal je per verkiezing. Met een jaarabonnement (€500 het eerste jaar, daarna €250 per jaar) doet je OR alle verkiezingen, ook tussentijdse, zolang het abonnement loopt.</p></div>
+      <div><h3>Kunnen we op factuur betalen?</h3><p>Ja. Je licentie komt direct vrij. De stemperiode kan starten zodra de factuur is betaald.</p></div>
+      <div><h3>Wat als een collega geen e-mail heeft?</h3><p>De kiescommissie kan de persoonlijke link ook op een andere manier bezorgen, bijvoorbeeld op papier. De link blijft eenmalig.</p></div>
+    </div>
+  </div></section>
+
+  <section style="padding-bottom:0"><div class="wrap">
+    <div class="slot">
+      <div><h2>Bekijk het platform in vijf minuten</h2><p>Geen account nodig. Wat je invult, staat klaar als je koopt.</p></div>
+      <div class="rij"><a class="knop wit" href="demo.html">Demo starten</a><a class="knop rand-wit" href="#">Contact opnemen</a></div>
+    </div>
+  </div></section>
+</main>
+<footer><div class="wrap">
+  <div class="kolommen">
+    <div><b>OR-verkiezingen</b><p style="max-width:28em">Digitale OR-verkiezingen, gemaakt door een OR-voorzitter voor ondernemingsraden in Nederland.</p></div>
+    <div><b>Product</b><a href="#functies">Functies</a><a href="#beveiliging">Beveiliging</a><a href="#prijzen">Prijzen</a><a href="demo.html">Demo</a></div>
+    <div><b>Juridisch</b><a href="#">Privacyverklaring</a><a href="#">Voorwaarden</a><a href="#">Verwerkersovereenkomst</a></div>
+    <div><b>Contact</b><a href="#">info@or-verkiezingen.com</a><a href="#">Inloggen</a></div>
+  </div>
+  <div class="onder"><span>© 2026 OR-verkiezingen.com · Gegevens in de EU</span><span>KvK-nummer volgt</span></div>
+</div></footer>
+<span class="prototype">Ontwerp G · prototype</span>
+<script>
+  const tabs = document.querySelectorAll("[data-tab]");
+  tabs.forEach(t => t.addEventListener("click", () => {
+    tabs.forEach(x => x.setAttribute("aria-selected", x === t));
+    document.querySelectorAll("[data-paneel]").forEach(p => p.hidden = p.dataset.paneel !== t.dataset.tab);
+  }));
+</script>
+<script src="preview.js"></script>
+</body>
+</html>
