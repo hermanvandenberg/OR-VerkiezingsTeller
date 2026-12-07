@@ -1,6 +1,6 @@
 // Kiesreglement van de eigen OR: alle regels en termijnen als instellingen.
-import { db, $, $$, el, t, fmtKort, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261207d";
-import { STAPPEN, SJABLONEN, compleet, termijnInvoer } from "./regels.js?v=20261207d";
+import { db, $, $$, el, t, fmtKort, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261207e";
+import { STAPPEN, SJABLONEN, compleet, termijnInvoer } from "./regels.js?v=20261207e";
 
 let account;
 let rij = null;          // opgeslagen reglement

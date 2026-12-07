@@ -9,10 +9,10 @@
   <title>Inloggen · OR-VerkiezingsTeller</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
   <link rel="icon" href="img/icoon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/stijl.css?v=20261207d">
-  <script src="js/modus.js?v=20261207d"></script>
-  <script defer src="js/vertalingen.js?v=20261207d"></script>
-  <script defer src="js/taal.js?v=20261207d"></script>
+  <link rel="stylesheet" href="css/stijl.css?v=20261207e">
+  <script src="js/modus.js?v=20261207e"></script>
+  <script defer src="js/vertalingen.js?v=20261207e"></script>
+  <script defer src="js/taal.js?v=20261207e"></script>
 </head>
 <body>
   <main class="wrap heel-smal">
@@ -52,6 +52,7 @@
       <h1>Wachtwoord vergeten</h1>
       <label class="veld" for="ve-email">E-mailadres<input id="ve-email" type="email" autocomplete="username" required></label>
       <div class="rij"><button class="knop" type="submit">Stuur herstelmail</button></div>
+      <p class="fout" role="alert" hidden></p>
       <p class="melding-ok" role="status" hidden></p>
       <p class="hint"><a href="#inloggen">Terug naar inloggen</a></p>
     </form>
@@ -80,12 +81,13 @@
     <form id="v-mfa-code" class="kaart" novalidate hidden>
       <h1>Code uit je app</h1>
       <p>Open je authenticator-app en vul de 6 cijfers in.</p>
+      <p class="hint" id="mfa-uitleg" hidden></p>
       <label class="veld" for="mfa-code2">Code<input id="mfa-code2" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
       <div class="rij"><button class="knop" type="submit">Inloggen</button><button class="knop licht" type="button" id="mfa-annuleer">Annuleren</button></div>
       <p class="fout" role="alert" hidden></p>
     </form>
     <footer class="voet"><div data-weergave></div></footer>
   </main>
-  <script type="module" src="js/inloggen.js?v=20261207d"></script>
+  <script type="module" src="js/inloggen.js?v=20261207e"></script>
 </body>
 </html>

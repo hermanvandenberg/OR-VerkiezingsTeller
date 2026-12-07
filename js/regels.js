@@ -1,6 +1,6 @@
 // Kiesreglement en tijdlijn: sjablonen, de 14 stappen en het terugrekenen van datums.
 // Termijnen staan in dagen ten opzichte van de stemdag (T): -91 is 13 weken ervoor.
-import { t, el } from "./gemeen.js?v=20261207d";
+import { t, el } from "./gemeen.js?v=20261207e";
 
 // De 14 stappen van het voortraject, in volgorde.
 // wie: wie de stap normaal uitvoert. soort: "uiterlijk" (deadline), "periode" (van-tot) of "moment".

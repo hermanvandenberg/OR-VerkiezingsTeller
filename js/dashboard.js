@@ -1,8 +1,8 @@
 // Scherm van de kiescommissie.
-import { db, $, el, t, fmtDatum, fmtKort, fmtDag, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261207d";
-import { maakUitslagPdf } from "./uitslag-pdf.js?v=20261207d";
-import { stapTitel } from "./regels.js?v=20261207d";
-import { uitslagGroepen, totaalStemmen } from "./uitslag.js?v=20261207d";
+import { db, $, el, t, fmtDatum, fmtKort, fmtDag, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261207e";
+import { maakUitslagPdf } from "./uitslag-pdf.js?v=20261207e";
+import { stapTitel } from "./regels.js?v=20261207e";
+import { uitslagGroepen, totaalStemmen } from "./uitslag.js?v=20261207e";
 
 const SOORTEN = {
   ander_emailadres: t("Ander e-mailadres ingevuld"),

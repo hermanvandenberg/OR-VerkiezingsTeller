@@ -1,11 +1,15 @@
 // Inloggen, registreren, wachtwoord herstellen en tweestapsverificatie.
-import { db, $, $$, t, laadHuisstijl } from "./gemeen.js?v=20261207d";
+import { db, $, $$, t, laadHuisstijl } from "./gemeen.js?v=20261207e";
 
 const VIEWS = ["inloggen", "registreren", "vergeten", "nieuw", "mfa-instellen", "mfa-code"];
 let herstelModus = false;
 // Via de uitnodigingsmail binnengekomen? Dan eerst een wachtwoord kiezen.
 // (Vastleggen voordat Supabase het adres opschoont.)
 const uitnodiging = /type=invite/.test(location.hash);
+// Via de herstelmail binnengekomen? Of is de herstellink verlopen/al gebruikt?
+const herstelLink = /type=recovery/.test(location.hash);
+const linkFout = /error_code=|error=/.test(location.hash);
+if (herstelLink) herstelModus = true;
 
 function toon(naam) {
   for (const v of VIEWS) $(`#v-${v}`).hidden = v !== naam;
@@ -106,6 +110,7 @@ $("#v-registreren").addEventListener("submit", async (e) => {
 
 $("#v-vergeten").addEventListener("submit", async (e) => {
   e.preventDefault();
+  $("#v-vergeten .fout").hidden = true;
   bezig(e.target, true);
   await db.auth.resetPasswordForEmail($("#ve-email").value.trim(), { redirectTo: terugUrl() });
   bezig(e.target, false);
@@ -119,7 +124,11 @@ $("#v-nieuw").addEventListener("submit", async (e) => {
   bezig(e.target, true);
   const { error } = await db.auth.updateUser({ password: ww });
   bezig(e.target, false);
-  if (error) return fout("nieuw", error.message);
+  if (error) {
+    return fout("nieuw", /aal/i.test(error.code || error.message)
+      ? t("Vul eerst de code uit je authenticator-app in. Open de herstellink opnieuw.")
+      : error.message);
+  }
   herstelModus = false;
   naInloggen();
 });
@@ -129,12 +138,45 @@ async function verifieer(view, invoer) {
   if (code.length !== 6) return fout(view, t("Vul de 6 cijfers uit je app in."));
   const { error } = await db.auth.mfa.challengeAndVerify({ factorId: $(`#v-${view}`).dataset.factor, code });
   if (error) return fout(view, t("Deze code klopt niet of is verlopen. Probeer de nieuwe code uit je app."));
+  if (herstelModus) return toon("nieuw");
   doorsturen();
+}
+
+// Wachtwoord herstellen. Wie tweestapsverificatie heeft, moet eerst de code
+// uit de app invullen: Supabase staat anders geen nieuw wachtwoord toe.
+let herstelGestart = false;
+async function herstel() {
+  if (herstelGestart) return;
+  herstelGestart = true;
+  herstelModus = true;
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) {
+    herstelModus = false;
+    toon("vergeten");
+    return fout("vergeten", t("Deze herstellink werkt niet meer. Hij is verlopen of al gebruikt. Vraag hieronder een nieuwe aan."));
+  }
+  const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel === "aal1" && aal?.nextLevel === "aal2") {
+    const { data: factoren } = await db.auth.mfa.listFactors();
+    const geldig = factoren?.totp?.find((f) => f.status === "verified");
+    if (geldig) {
+      $("#v-mfa-code").dataset.factor = geldig.id;
+      $("#mfa-uitleg").textContent = t("Je stelt een nieuw wachtwoord in. Vul eerst de code uit je authenticator-app in.");
+      $("#mfa-uitleg").hidden = false;
+      return toon("mfa-code");
+    }
+  }
+  toon("nieuw");
 }
 
 $("#v-mfa-instellen").addEventListener("submit", (e) => { e.preventDefault(); verifieer("mfa-instellen", "#mfa-code1"); });
 $("#v-mfa-code").addEventListener("submit", (e) => { e.preventDefault(); verifieer("mfa-code", "#mfa-code2"); });
-$("#mfa-annuleer").addEventListener("click", async () => { await db.auth.signOut(); toon("inloggen"); });
+$("#mfa-annuleer").addEventListener("click", async () => {
+  herstelModus = false;
+  $("#mfa-uitleg").hidden = true;
+  await db.auth.signOut();
+  toon("inloggen");
+});
 
 function welkom() {
   herstelModus = true;
@@ -145,7 +187,7 @@ function welkom() {
 }
 
 db.auth.onAuthStateChange((event) => {
-  if (event === "PASSWORD_RECOVERY") { herstelModus = true; toon("nieuw"); }
+  if (event === "PASSWORD_RECOVERY") herstel();
   if (event === "SIGNED_IN" && uitnodiging && !herstelModus) welkom();
 });
 
@@ -155,6 +197,11 @@ window.addEventListener("hashchange", viaHash);
   laadHuisstijl().catch(() => {});
   viaHash();
   if (uitnodiging) welkom();
+  if (herstelLink) return herstel();
   const { data: { session } } = await db.auth.getSession();
-  if (session && !herstelModus && !location.hash.includes("type=recovery")) naInloggen();
+  if (linkFout && !session) {
+    toon("vergeten");
+    return fout("vergeten", t("Deze herstellink werkt niet meer. Hij is verlopen of al gebruikt. Vraag hieronder een nieuwe aan."));
+  }
+  if (session && !herstelModus) naInloggen();
 })();
