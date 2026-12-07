@@ -9,10 +9,10 @@
   <title>Beheer · OR-VerkiezingsTeller</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
   <link rel="icon" href="img/icoon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/stijl.css?v=20261207a">
-  <script src="js/modus.js?v=20261207a"></script>
-  <script defer src="js/vertalingen.js?v=20261207a"></script>
-  <script defer src="js/taal.js?v=20261207a"></script>
+  <link rel="stylesheet" href="css/stijl.css?v=20261207b">
+  <script src="js/modus.js?v=20261207b"></script>
+  <script defer src="js/vertalingen.js?v=20261207b"></script>
+  <script defer src="js/taal.js?v=20261207b"></script>
 </head>
 <body>
   <main class="wrap" id="pagina" hidden>
@@ -39,11 +39,12 @@
       <nav class="tabs" role="tablist" aria-label="Onderdelen" aria-orientation="vertical">
         <button type="button" role="tab" id="knop-verkiezing" data-tab="verkiezing" aria-controls="tab-verkiezing"><span class="nr">1</span>Verkiezing</button>
         <button type="button" role="tab" id="knop-kandidaten" data-tab="kandidaten" aria-controls="tab-kandidaten"><span class="nr">2</span>Kandidaten</button>
-        <button type="button" role="tab" id="knop-kiezers" data-tab="kiezers" aria-controls="tab-kiezers"><span class="nr">3</span>E-maillijst</button>
-        <button type="button" role="tab" id="knop-versturen" data-tab="versturen" aria-controls="tab-versturen"><span class="nr">4</span>Versturen</button>
-        <button type="button" role="tab" id="knop-commissie" data-tab="commissie" aria-controls="tab-commissie"><span class="nr">5</span>Kiescommissie</button>
-        <button type="button" role="tab" id="knop-huisstijl" data-tab="huisstijl" aria-controls="tab-huisstijl"><span class="nr">6</span>Huisstijl</button>
-        <button type="button" role="tab" id="knop-organisaties" data-tab="organisaties" aria-controls="tab-organisaties" hidden><span class="nr">7</span>Organisaties</button>
+        <button type="button" role="tab" id="knop-kiesgroepen" data-tab="kiesgroepen" aria-controls="tab-kiesgroepen"><span class="nr">3</span>Kiesgroepen</button>
+        <button type="button" role="tab" id="knop-kiezers" data-tab="kiezers" aria-controls="tab-kiezers"><span class="nr">4</span>E-maillijst</button>
+        <button type="button" role="tab" id="knop-versturen" data-tab="versturen" aria-controls="tab-versturen"><span class="nr">5</span>Versturen</button>
+        <button type="button" role="tab" id="knop-commissie" data-tab="commissie" aria-controls="tab-commissie"><span class="nr">6</span>Kiescommissie</button>
+        <button type="button" role="tab" id="knop-huisstijl" data-tab="huisstijl" aria-controls="tab-huisstijl"><span class="nr">7</span>Huisstijl</button>
+        <button type="button" role="tab" id="knop-organisaties" data-tab="organisaties" aria-controls="tab-organisaties" hidden><span class="nr">8</span>Organisaties</button>
       </nav>
       <div class="tab-inhoud">
     <!-- 1. Verkiezing -->
@@ -119,7 +120,21 @@
         <div class="rij"><button type="button" class="knop licht" id="kandidaat-erbij">Kandidaat toevoegen</button><button type="button" class="knop licht voorbeeld-stem">Voorbeeld stempagina</button></div>
       </section>
 
-      <!-- 3. Kiezers -->
+      <!-- 3. Kiesgroepen -->
+      <section class="kaart" id="tab-kiesgroepen" data-tab="kiesgroepen" role="tabpanel" aria-labelledby="knop-kiesgroepen">
+        <div class="kop"><h2>Kiesgroepen</h2><span id="kiesgroepen-aantal" class="chip"></span></div>
+        <div id="stemregels" class="notitie"></div>
+        <p class="hint">Elke kiezer en elke kandidaat hoort bij één kiesgroep. Heeft een kiesgroep niet meer kandidaten dan zetels, dan is daar geen stemming nodig: die kandidaten zijn gekozen en de kiezers van die kiesgroep krijgen geen stemlink. Geen kiesgroepen? Laat dit leeg: dan stemt iedereen op alle kandidaten.</p>
+        <div id="kiesgroepen" class="tabel"></div>
+        <div class="rij" id="kiesgroep-knoppen">
+          <button type="button" class="knop licht klein" id="kiesgroep-erbij">Kiesgroep toevoegen</button>
+          <button type="button" class="knop licht klein" id="kiesgroepen-reglement" hidden>Kiesgroepen uit het reglement overnemen</button>
+          <span id="kiesgroep-ok" class="melding-ok" role="status"></span>
+        </div>
+        <p id="kiesgroepen-waarschuwing" class="notitie warn" hidden></p>
+      </section>
+
+      <!-- 4. Kiezers -->
       <section class="kaart" id="tab-kiezers" data-tab="kiezers" role="tabpanel" aria-labelledby="knop-kiezers">
         <div class="kop"><h2>E-maillijst</h2><span id="kiezers-aantal" class="chip"></span></div>
         <div class="kolommen">
@@ -127,7 +142,7 @@
             <b>Bestand inladen</b>
             <label class="drop" id="drop" for="lijst-bestand">
               <span>Sleep een Excel- of CSV-bestand hierheen, of klik om te kiezen.</span>
-              <span class="hint">Werkt ook met een export van Outlook-contactpersonen. De lijst moet een kolom met e-mailadressen hebben; een kolom met namen is handig.</span>
+              <span class="hint">Werkt ook met een export van Outlook-contactpersonen. De lijst moet een kolom met e-mailadressen hebben; een kolom met namen is handig. Werken jullie met kiesgroepen? Zet de naam van de kiesgroep in een kolom "Kiesgroep".</span>
               <input id="lijst-bestand" type="file" accept=".csv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
             </label>
           </div>
@@ -179,7 +194,7 @@
         </div>
       </section>
 
-      <!-- 4. Versturen -->
+      <!-- 5. Versturen -->
       <section class="kaart" id="tab-versturen" data-tab="versturen" role="tabpanel" aria-labelledby="knop-versturen">
         <h2>Uitnodigingen en herinneringen</h2>
         <div id="verzend-samenvoegen" class="stapel krap" hidden>
@@ -216,7 +231,7 @@
       </section>
     </div>
 
-    <!-- 5. Kiescommissie -->
+    <!-- 6. Kiescommissie -->
     <section class="kaart" id="tab-commissie" data-tab="commissie" role="tabpanel" aria-labelledby="knop-commissie">
       <h2>Kiescommissie</h2>
       <p class="hint">Maximaal 5 leden. Een nieuw lid krijgt direct een uitnodigingsmail, kiest via de link een wachtwoord en stelt tweestapsverificatie in.</p>
@@ -285,7 +300,7 @@
       </form>
     </section>
 
-    <!-- 7. Organisaties (alleen platformbeheerder) -->
+    <!-- 8. Organisaties (alleen platformbeheerder) -->
     <section class="kaart" id="tab-organisaties" data-tab="organisaties" role="tabpanel" aria-labelledby="knop-organisaties">
       <h2>Organisaties</h2>
       <p class="hint">Alleen jij als platformbeheerder ziet dit tabblad. Elke organisatie (OR) heeft een eigen huisstijl, eigen verkiezingen, een eigen kiescommissie en een eigen logboek. Je ziet hier niets van de kiezers, stemmen of het logboek van een andere organisatie.</p>
@@ -321,6 +336,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/beheer.js?v=20261207a"></script>
+  <script type="module" src="js/beheer.js?v=20261207b"></script>
 </body>
 </html>

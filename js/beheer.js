@@ -2,16 +2,18 @@
 import {
   db, $, $$, el, fmtDatum, fmtKort, fmtDag, naarLokaal, vanLokaal, fotoOf, laadHuisstijl,
   vereisLogin, uitloggen, foutTekst, download, csvRegel, t,
-} from "./gemeen.js?v=20261207a";
-import { parseCsv, uitTabel, uitOutlook, opschonen } from "./lijst-inlezen.js?v=20261207a";
-import { maakWordSjabloon, laadAlsPng } from "./word-sjabloon.js?v=20261207a";
-import { STANDAARD, LETTERTYPEN, pasThemaToe, themaVariabelen } from "./thema.js?v=20261207a";
+} from "./gemeen.js?v=20261207b";
+import { parseCsv, uitTabel, uitOutlook, opschonen } from "./lijst-inlezen.js?v=20261207b";
+import { maakWordSjabloon, laadAlsPng } from "./word-sjabloon.js?v=20261207b";
+import { STANDAARD, LETTERTYPEN, pasThemaToe, themaVariabelen } from "./thema.js?v=20261207b";
+import { metAfwijkingen } from "./regels.js?v=20261207b";
 
 let verkiezingen = [];
 let huidig = null;          // de gekozen verkiezing (object) of null bij een nieuwe
 let instellingen = {};
 let voorbeeldLijst = null;  // ingelezen, nog niet opgeslagen lijst
 let alleKiezers = [];
+let kiesgroepen = [];      // kiesgroepen van de gekozen verkiezing
 let account = null;
 
 // "Ingelogd als Herman (beheerder) · OR thyssenkrupp Veerhaven"
@@ -129,7 +131,7 @@ $("#nu-vernietigen").addEventListener("click", async () => {
 const TAB_SLEUTEL = "or-beheer-tab";
 const tabKnoppen = $$(".tabs [role=tab]");
 // Kandidaten, e-maillijst en versturen kunnen pas als er een verkiezing is opgeslagen.
-const tabNodigVerkiezing = (naam) => ["kandidaten", "kiezers", "versturen"].includes(naam);
+const tabNodigVerkiezing = (naam) => ["kandidaten", "kiesgroepen", "kiezers", "versturen"].includes(naam);
 
 function toonTab(naam, focus = false) {
   if (tabNodigVerkiezing(naam) && $("#na-opslaan").hidden) naam = "verkiezing";
@@ -232,7 +234,10 @@ async function kiesVerkiezing(id) {
   huidig = verkiezingen.find((v) => v.id === id) || null;
   vulFormulier(huidig);
   $("#na-opslaan").hidden = !huidig;
-  if (huidig) await Promise.all([laadKandidaten(), laadKiezers(), laadVerzending()]);
+  if (huidig) {
+    await laadKiesgroepen();
+    await Promise.all([laadKandidaten(), laadKiezers(), laadVerzending()]);
+  }
 }
 
 $("#verkiezing-keuze").addEventListener("change", (e) => (e.target.value ? kiesVerkiezing(e.target.value) : nieuweVerkiezing()));
@@ -347,12 +352,13 @@ function kandidaatKaart(k, i, vast) {
   tekst.value = k.tekst || "";
   const volgorde = el("input", { id: `kv-${id}`, type: "number", value: String(k.volgorde ?? i + 1), min: "0" });
   const foto = el("input", { id: `kp-${id}`, type: "file", accept: "image/png,image/jpeg,image/webp" });
+  const groep = kiesgroepen.length ? kiesgroepKeuze(k.kiesgroep_id, `kg-${id}`) : null;
   let fotoUrl = k.foto_url || null;
   const voorbeeld = el("div", {}, fotoOf(k.naam || "?", fotoUrl, i));
   foto.addEventListener("change", () => {
     if (foto.files[0]) voorbeeld.replaceChildren(el("img", { class: "foto", src: URL.createObjectURL(foto.files[0]), alt: t("Nieuwe foto") }));
   });
-  if (vast) for (const x of [naam, functie, tekst, volgorde, foto]) x.disabled = true;
+  if (vast) for (const x of [naam, functie, tekst, volgorde, foto, groep].filter(Boolean)) x.disabled = true;
 
   const ok = el("span", { class: "melding-ok", role: "status" });
   const kaart = el("form", { class: "kaart", novalidate: true },
@@ -360,6 +366,7 @@ function kandidaatKaart(k, i, vast) {
     el("label", { class: "veld", for: `kn-${id}` }, t("Naam"), naam),
     el("label", { class: "veld", for: `kf-${id}` }, t("Functie of korte omschrijving"), functie),
     el("label", { class: "veld", for: `kt-${id}` }, t("Tekst op de tegel"), tekst),
+    groep ? el("label", { class: "veld", for: `kg-${id}` }, t("Kiesgroep"), groep) : null,
     el("label", { class: "veld", for: `kv-${id}` }, t("Volgorde"), volgorde),
     vast ? el("p", { class: "hint", text: t("Ligt vast: de stemming is begonnen.") }) :
       el("div", { class: "rij" },
@@ -383,6 +390,10 @@ function kandidaatKaart(k, i, vast) {
       verkiezing_id: huidig.id, naam: naam.value.trim(), functie: functie.value.trim() || null,
       tekst: tekst.value.trim() || null, volgorde: Number(volgorde.value) || 0, foto_url: fotoUrl,
     };
+    if (groep) {
+      if (!groep.value) return toonFout(t("Kies de kiesgroep van de kandidaat."));
+      rij.kiesgroep_id = groep.value;
+    }
     const { error } = k.id
       ? await db.from("kandidaten").update(rij).eq("id", k.id)
       : await db.from("kandidaten").insert(rij);
@@ -400,12 +411,135 @@ $("#kandidaat-erbij").addEventListener("click", () => {
   $("input", kaart.querySelectorAll("label")[1]).focus();
 });
 
+/* ---------------- Kiesgroepen ---------------- */
+
+const KEUZES = { een: "Eén keuze per kiezer", maximaal: "Kiezers kiezen maximaal het aantal zetels", precies: "Kiezers kiezen precies het aantal zetels" };
+const WIE = { eigen_kiesgroep: "alleen kandidaten van de eigen kiesgroep", alle: "kandidaten van alle kiesgroepen" };
+
+function kiesgroepKeuze(waarde, id) {
+  return el("select", { id },
+    el("option", { value: "", text: t("Kies een kiesgroep") }),
+    ...kiesgroepen.map((g) => el("option", { value: g.id, text: g.naam, selected: g.id === waarde })));
+}
+
+function kiezerGroepKeuze(k) {
+  const sel = kiesgroepKeuze(k.kiesgroep_id, `kk-${k.id}`);
+  sel.setAttribute("aria-label", t("Kiesgroep van {email}", { email: k.email }));
+  sel.firstChild.textContent = t("Geen kiesgroep");
+  sel.disabled = k.gestemd || gesloten();
+  sel.addEventListener("change", async () => {
+    const { error } = await db.rpc("kiezer_kiesgroep", { p_kiezer: k.id, p_kiesgroep: sel.value || null });
+    if (error) { sel.value = k.kiesgroep_id || ""; return toonFout(error); }
+    k.kiesgroep_id = sel.value || null;
+    waarschuwKiesgroepen();
+    laadKiesgroepen(false);
+  });
+  return sel;
+}
+
+function stemregelsTekst() {
+  if (!huidig?.regels) {
+    return [t("Stemregels: één keuze per kiezer, blanco mag."),
+      t("Deze verkiezing heeft nog geen vastgezette regels. Stel haar in op de Tijdlijn om de stemregels uit het reglement te gebruiken.")];
+  }
+  const r = metAfwijkingen(huidig.regels, huidig.afwijkingen).stemmen;
+  return [t("Stemregels: {keuzes}, {wie}, blanco {blanco}.", {
+    keuzes: t(KEUZES[r.keuzes] || KEUZES.een), wie: t(WIE[r.wie] || WIE.alle), blanco: r.blanco ? t("toegestaan") : t("niet toegestaan"),
+  }), t("Uit het reglement (versie {v}). Aanpassen kan bij Reglement, of voor een tussentijdse verkiezing op de Tijdlijn.", { v: huidig.regels_versie || "?" })];
+}
+
+async function laadKiesgroepen(alles = true) {
+  const { data, error } = await db.rpc("kiesgroepen_overzicht", { p_verkiezing: huidig.id });
+  if (error) {
+    kiesgroepen = [];
+    $("#kiesgroepen").replaceChildren(el("p", { class: "notitie warn", text: /kiesgroepen_overzicht/.test(error.message || "")
+      ? t("Kiesgroepen werken pas als update 010 in Supabase is uitgevoerd (zie de README).") : foutTekst(error) }));
+    return;
+  }
+  kiesgroepen = data;
+  const [kop, uitleg] = stemregelsTekst();
+  $("#stemregels").replaceChildren(el("b", { text: kop }), el("span", { text: uitleg }));
+  $("#kiesgroepen-aantal").textContent = data.length ? t("{n} kiesgroepen", { n: data.length }) : t("Geen kiesgroepen");
+  const vast = begonnen();
+  $("#kiesgroep-erbij").hidden = vast;
+  const uitReglement = huidig.regels?.samenstelling?.kiesgroepen || [];
+  $("#kiesgroepen-reglement").hidden = vast || data.length > 0 || !uitReglement.length;
+  $("#kiesgroepen").replaceChildren(data.length ? el("table", {},
+    el("thead", {}, el("tr", {}, ...[t("Naam"), t("Zetels"), t("Minimum"), t("Maximum"), t("Kiezers"), t("Kandidaten"), ""].map((x) => el("th", { text: x })))),
+    el("tbody", {}, ...data.map((g) => kiesgroepRij(g, vast)))) : el("p", { class: "hint", text: t("Nog geen kiesgroepen.") }));
+  if (alles) waarschuwKiesgroepen();
+}
+
+function kiesgroepRij(g, vast) {
+  const naam = el("input", { value: g.naam, maxlength: "60", "aria-label": t("Naam kiesgroep"), disabled: vast });
+  const getal = (w, label) => el("input", { type: "number", min: "0", max: "99", value: w, class: "smal-getal", "aria-label": label, disabled: vast });
+  const zetels = getal(g.zetels, t("Zetels")), min = getal(g.minimum, t("Minimum")), max = getal(g.maximum, t("Maximum"));
+  const opslaan = async () => {
+    wisFout();
+    if (!naam.value.trim()) return toonFout(t("Vul de naam van de kiesgroep in."));
+    const { error } = await db.from("kiesgroepen").update({ naam: naam.value.trim(), zetels: Number(zetels.value) || 0, minimum: Number(min.value) || 0, maximum: Number(max.value) || 0 }).eq("id", g.id);
+    if (error) return toonFout(/duplicate|unique/i.test(error.message) ? t("Er is al een kiesgroep met deze naam.") : error);
+    meld("#kiesgroep-ok", t("Opgeslagen"));
+    await laadKiesgroepen();
+    laadKandidaten();
+  };
+  return el("tr", {},
+    el("td", {}, naam), el("td", {}, zetels), el("td", {}, min), el("td", {}, max),
+    el("td", { class: "getal", text: String(g.kiezers) }),
+    el("td", {}, String(g.kandidaten), " ", g.geen_stemming ? el("span", { class: "chip ok", text: t("geen stemming nodig") }) : null),
+    el("td", {}, vast ? null : el("div", { class: "rij" },
+      el("button", { type: "button", class: "knop klein", text: t("Opslaan"), onclick: opslaan }),
+      el("button", { type: "button", class: "knop gevaar klein", text: t("Weghalen"), onclick: async () => {
+        if (!confirm(t("Kiesgroep {naam} weghalen? Kiezers en kandidaten in deze kiesgroep worden niet verwijderd, maar hebben daarna geen kiesgroep meer.", { naam: g.naam }))) return;
+        const { error } = await db.from("kiesgroepen").delete().eq("id", g.id);
+        if (error) return toonFout(error);
+        await laadKiesgroepen();
+        laadKandidaten(); laadKiezers();
+      } }))));
+}
+
+function waarschuwKiesgroepen() {
+  const w = $("#kiesgroepen-waarschuwing");
+  if (!kiesgroepen.length) { w.hidden = true; return; }
+  const zonder = alleKiezers.filter((k) => !k.kiesgroep_id).length;
+  const teksten = [];
+  if (zonder === 1) teksten.push(t("1 kiezer heeft nog geen kiesgroep. Deel deze kiezer in bij E-maillijst (kolom Kiesgroep) voordat je de stemlinks verstuurt."));
+  else if (zonder) teksten.push(t("{n} kiezers hebben nog geen kiesgroep. Deel ze in bij E-maillijst (kolom Kiesgroep) voordat je de stemlinks verstuurt.", { n: zonder }));
+  const zonderKand = kiesgroepen.filter((g) => !g.kandidaten).map((g) => g.naam);
+  if (zonderKand.length) teksten.push(t("Nog geen kandidaten in: {groepen}.", { groepen: zonderKand.join(", ") }));
+  w.textContent = teksten.join(" ");
+  w.hidden = !teksten.length;
+}
+
+$("#kiesgroep-erbij").addEventListener("click", async () => {
+  wisFout();
+  let n = kiesgroepen.length + 1;
+  while (kiesgroepen.some((g) => g.naam === t("Kiesgroep {n}", { n }))) n += 1;
+  const { error } = await db.from("kiesgroepen").insert({ verkiezing_id: huidig.id, naam: t("Kiesgroep {n}", { n }), zetels: 1, volgorde: n });
+  if (error) return toonFout(error);
+  await laadKiesgroepen();
+  laadKandidaten();
+});
+
+$("#kiesgroepen-reglement").addEventListener("click", async () => {
+  wisFout();
+  const lijst = (huidig.regels?.samenstelling?.kiesgroepen || []).map((g, i) => ({
+    verkiezing_id: huidig.id, naam: g.naam, zetels: Number(g.zetels) || 0, minimum: Number(g.min) || 0, maximum: Number(g.max) || 0, volgorde: i + 1,
+  }));
+  if (!lijst.length) return;
+  const { error } = await db.from("kiesgroepen").insert(lijst);
+  if (error) return toonFout(error);
+  meld("#kiesgroep-ok", t("{n} kiesgroepen overgenomen uit het reglement.", { n: lijst.length }));
+  await laadKiesgroepen();
+  laadKandidaten(); laadKiezers();
+});
+
 /* ---------------- Kiezers ---------------- */
 
 async function laadKiezers() {
   const rijen = [];
   for (let van = 0; ; van += 1000) {
-    const { data, error } = await db.from("kiezers").select("id, naam, email, uitgenodigd_at, gestemd")
+    const { data, error } = await db.from("kiezers").select(kiesgroepen.length ? "id, naam, email, uitgenodigd_at, gestemd, kiesgroep_id" : "id, naam, email, uitgenodigd_at, gestemd")
       .eq("verkiezing_id", huidig.id).order("naam").order("email").range(van, van + 999);
     if (error) return toonFout(error);
     rijen.push(...data);
@@ -416,15 +550,17 @@ async function laadKiezers() {
   toonKiezers();
   // De hele lijst weghalen kan alleen zolang er nog geen links weg zijn en niemand heeft gestemd.
   $("#kiezers-leeg-rij").hidden = !rijen.length || gesloten() || rijen.some((k) => k.uitgenodigd_at || k.gestemd);
+  waarschuwKiesgroepen();
 }
 
 function toonKiezers() {
   const zoek = $("#kiezers-zoek").value.trim().toLowerCase();
   const lijst = alleKiezers.filter((k) => !zoek || k.naam.toLowerCase().includes(zoek) || k.email.includes(zoek));
   $("#kiezers").replaceChildren(el("table", {},
-    el("thead", {}, el("tr", {}, el("th", { text: t("Naam") }), el("th", { text: t("E-mail") }), el("th", { text: t("Uitgenodigd") }), el("th", { text: t("Gestemd") }), el("th"))),
+    el("thead", {}, el("tr", {}, el("th", { text: t("Naam") }), el("th", { text: t("E-mail") }), kiesgroepen.length ? el("th", { text: t("Kiesgroep") }) : null, el("th", { text: t("Uitgenodigd") }), el("th", { text: t("Gestemd") }), el("th"))),
     el("tbody", {}, ...lijst.slice(0, 500).map((k) => el("tr", {},
       el("td", { text: k.naam }), el("td", { text: k.email }),
+      kiesgroepen.length ? el("td", {}, kiezerGroepKeuze(k)) : null,
       el("td", { text: k.uitgenodigd_at ? fmtKort(k.uitgenodigd_at) : t("nee") }),
       el("td", {}, k.gestemd ? el("span", { class: "chip ok", text: t("ja") }) : t("nee")),
       el("td", {}, k.gestemd || gesloten() ? null : el("button", { type: "button", class: "knop licht klein", text: t("Weghalen"), onclick: async () => {
@@ -563,18 +699,20 @@ $("#lijst-toevoegen").addEventListener("click", async () => {
   if (!voorbeeldLijst?.geldig.length) return;
   wisFout();
   $("#lijst-toevoegen").disabled = true;
-  let nieuw = 0, bestond = 0;
+  let nieuw = 0, bestond = 0, onbekend = 0;
   const lijst = voorbeeldLijst.geldig;
   for (let i = 0; i < lijst.length; i += 500) {
     const { data, error } = await db.rpc("kiezers_toevoegen", { p_verkiezing: huidig.id, p_lijst: lijst.slice(i, i + 500) });
     if (error) { $("#lijst-toevoegen").disabled = false; return toonFout(error); }
     nieuw += data.nieuw;
     bestond += data.dubbel;
+    onbekend += data.onbekende_kiesgroep || 0;
   }
   $("#voorbeeld").hidden = true;
   $("#lijst-plak").value = "";
   $("#lijst-bestand").value = "";
-  meld("#lijst-ok", (bestond ? t("{n} kiezers toegevoegd, {m} stonden er al in.", { n: nieuw, m: bestond }) : t("{n} kiezers toegevoegd.", { n: nieuw })));
+  meld("#lijst-ok", (bestond ? t("{n} kiezers toegevoegd, {m} stonden er al in.", { n: nieuw, m: bestond }) : t("{n} kiezers toegevoegd.", { n: nieuw }))
+    + (onbekend ? " " + t("{n} kiezers hadden een onbekende kiesgroep; deel ze hieronder in.", { n: onbekend }) : ""));
   await laadKiezers();
   laadVerzending();
 });
@@ -923,7 +1061,7 @@ let voorbeeldVenster = null;
 async function voorbeeldBiljet() {
   let kandidaten = [];
   if (huidig?.id) {
-    const { data } = await db.from("kandidaten").select("id, naam, functie, tekst, foto_url")
+    const { data } = await db.from("kandidaten").select(kiesgroepen.length ? "id, naam, functie, tekst, foto_url, kiesgroep_id" : "id, naam, functie, tekst, foto_url")
       .eq("verkiezing_id", huidig.id).order("volgorde").order("naam");
     kandidaten = data || [];
   }
@@ -939,8 +1077,30 @@ async function voorbeeldBiljet() {
     eind_at: huidig?.eind_at || new Date(Date.now() + 3 * 864e5).toISOString(),
     logo_url: gekozenLogo || instellingen.logo_url || null,
     organisatie: $("#h-org").value.trim() || instellingen.organisatie,
-    kandidaten,
+    ...voorbeeldOnderdelen(kandidaten),
   };
+}
+
+// Zelfde opbouw als het echte stembiljet (zie update 010), voor het voorbeeld.
+function voorbeeldOnderdelen(kandidaten) {
+  const r = huidig?.regels ? metAfwijkingen(huidig.regels, huidig.afwijkingen).stemmen : { keuzes: "een", wie: "alle", blanco: true };
+  const zetels = huidig?.regels ? Number(metAfwijkingen(huidig.regels, huidig.afwijkingen).samenstelling.zetels) || 1 : 1;
+  const deel = (g, lijst, n) => {
+    const max = r.keuzes === "een" ? 1 : Math.min(n, lijst.length);
+    return { kiesgroep_id: g?.id || null, naam: g?.naam || null, zetels: n, min: r.keuzes === "precies" ? max : 1, max, kandidaten: lijst.map((k) => k.id) };
+  };
+  let onderdelen;
+  if (!kiesgroepen.length || !kandidaten.some((k) => k.kiesgroep_id)) onderdelen = [deel(null, kandidaten, zetels)];
+  else {
+    onderdelen = kiesgroepen.map((g) => ({ g, lijst: kandidaten.filter((k) => k.kiesgroep_id === g.id) }))
+      .filter(({ g, lijst }) => lijst.length > g.zetels)
+      .map(({ g, lijst }) => deel(g, lijst, g.zetels));
+    // Eigen kiesgroep: het voorbeeld toont de eerste kiesgroep met een stemming.
+    if (r.wie === "eigen_kiesgroep") onderdelen = onderdelen.slice(0, 1);
+    if (!onderdelen.length) onderdelen = [deel(null, kandidaten, zetels)];
+  }
+  const ids = new Set(onderdelen.flatMap((d) => d.kandidaten));
+  return { kandidaten: kandidaten.filter((k) => ids.has(k.id)), onderdelen, blanco: r.blanco !== false, keuzes: r.keuzes, kiesgroep: onderdelen[0]?.naam || null };
 }
 
 window.addEventListener("message", async (e) => {

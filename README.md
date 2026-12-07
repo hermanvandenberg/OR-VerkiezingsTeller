@@ -41,6 +41,7 @@ De stemming is volledig anoniem. Een stem wordt opgeslagen zonder naam, e-mailad
 2. Open **SQL Editor**, plak de inhoud van [`supabase/schema.sql`](supabase/schema.sql), vervang **onderaan** `JOUW-EMAIL@BEDRIJF.NL` door jouw e-mailadres, en klik **Run**.
 3. Plak daarna in een nieuwe query [`supabase/updates/008-organisaties.sql`](supabase/updates/008-organisaties.sql) en klik **Run**. Daarmee wordt jouw OR de eerste organisatie en ben jij platformbeheerder (zie "Meerdere organisaties").
 4. Plak daarna [`supabase/updates/009-reglement-tijdlijn.sql`](supabase/updates/009-reglement-tijdlijn.sql) en klik **Run** (kiesreglement en tijdlijn, zie "Kiesreglement en tijdlijn").
+5. Plak daarna [`supabase/updates/010-kiesgroepen.sql`](supabase/updates/010-kiesgroepen.sql) en klik **Run** (kiesgroepen en stembiljet met meer keuzes, zie "Kiesgroepen en stembiljet").
 
 ### 2. Inloggen instellen
 In Supabase onder **Authentication**:
@@ -165,13 +166,35 @@ Na het inloggen kom je op de **Tijdlijn**: alle stappen van het voortraject van 
 - **Afvinken**: beheerder en commissie vinken stappen af, met een notitie. Wie wat afvinkte staat in het logboek.
 - **Volgende verkiezing**: is de laatste verkiezing voorbij, dan toont de tijdlijn wanneer de volgende reguliere verkiezing valt en wanneer je met het voortraject moet beginnen.
 
-Kiesgroepen, kandidaatstelling, stemregels en uitslag leg je nu al vast in het reglement; de app gebruikt ze vanaf de volgende versies (stembiljet per kiesgroep, vakbondsportaal, bezwaren, uitslag per kiesgroep).
+De stemregels en kiesgroepen uit het reglement gebruikt de app sinds update 010 (zie "Kiesgroepen en stembiljet"). Kandidaatstelling, vakbondsportaal en bezwaren volgen in latere versies.
+
+**Een eerdere verkiezing was tussentijds?** Update 009 zette alle bestaande verkiezingen op "regulier". Kies de verkiezing op de Tijdlijn, klik **Instellen**, kies **Tussentijds** en klik **Opslaan**. Een verkiezing die al gehouden is, houdt de stemregels waarmee gestemd is (vanaf update 010).
 
 **Overstappen (ongeveer 5 minuten):**
 1. Merge de pull request en wacht 2 minuten.
 2. **SQL Editor**: plak [`supabase/updates/009-reglement-tijdlijn.sql`](supabase/updates/009-reglement-tijdlijn.sql) en klik **Run**. Onderaan zie je je organisatie met "(nog geen reglement)".
 3. Open de app met **Ctrl+F5**, ga naar **Reglement**, kies het sjabloon **tkVH**, controleer de instellingen en klik **Reglement opslaan**.
 4. Ga naar **Tijdlijn**, kies een verkiezing en klik **Instellen**.
+
+## Kiesgroepen en stembiljet
+
+Vanaf update 010 volgt het stembiljet de stemregels uit het reglement van de verkiezing:
+
+- **Kiesgroepen**: in het beheerscherm, tab **Kiesgroepen**, maak je per verkiezing de kiesgroepen met hun aantal zetels. Met **Kiesgroepen uit het reglement overnemen** komen ze in één keer uit het reglement (bij tkVH: Vloot, Havenduwboot BISON en Kantoor).
+- **Kandidaten**: kies bij elke kandidaat de kiesgroep.
+- **Kiezers**: zet de naam van de kiesgroep in een kolom **Kiesgroep** in je Excel- of CSV-bestand. Wie geen of een onbekende kiesgroep heeft, deel je daarna in de tabel in.
+- **Stemmen**: de kiezer kiest per kiesgroep het aantal kandidaten uit het reglement (één, maximaal of precies het aantal zetels). Stemt iedereen alleen in de eigen kiesgroep, dan ziet de kiezer alleen die kandidaten. De teller toont hoeveel er gekozen zijn; de database controleert het aantal nog een keer.
+- **Geen stemming nodig**: heeft een kiesgroep niet meer kandidaten dan zetels, dan zijn die kandidaten gekozen. De kiezers van die kiesgroep krijgen geen stemlink en tellen niet mee voor de opkomst.
+- **Uitslag**: het dashboard en de PDF tonen de opkomst en de uitslag per kiesgroep, met "gekozen" bij de kandidaten binnen het aantal zetels. Bij een gelijk aantal stemmen op de grens zegt de app dat het lot beslist.
+- **Stemgeheim**: elke keuze is een losse regel zonder kiezer, tijdstip of biljetnummer, in willekeurige volgorde opgeslagen.
+
+Een verkiezing zonder vastgezette regels (zoals die van november 2026) werkt zoals altijd: één keuze per kiezer, onthouden mag.
+
+**Overstappen (ongeveer 5 minuten):**
+1. Merge de pull request en wacht 2 minuten.
+2. **SQL Editor**: plak [`supabase/updates/010-kiesgroepen.sql`](supabase/updates/010-kiesgroepen.sql) en klik **Run**. Onderaan zie je per verkiezing de stemregels.
+3. Open de app met **Ctrl+F5**.
+4. Nieuwe verkiezing: stel hem in op de **Tijdlijn**, ga in **Beheer** naar **Kiesgroepen** en klik **Kiesgroepen uit het reglement overnemen**. Lees daarna de kiezerslijst in met een kolom Kiesgroep.
 
 ## Een volgende verkiezing
 
@@ -277,6 +300,7 @@ Na een wijziging in `css/` of `js/`: verhoog het versienummer `?v=...` in alle H
 ```
 index.html, stem.html, dashboard.html, beheer.html   de pagina's
 tijdlijn.html, reglement.html                         tijdlijn en kiesreglement (js/regels.js: sjablonen en terugrekenen)
+js/uitslag.js                                         uitslag per kiesgroep en wie gekozen is (dashboard en PDF)
 css/stijl.css                                         opmaak
 js/config.js                                          Supabase-adres en publieke sleutel
 js/*.js                                               logica per pagina

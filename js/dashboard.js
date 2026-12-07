@@ -1,7 +1,8 @@
 // Scherm van de kiescommissie.
-import { db, $, el, t, fmtDatum, fmtKort, fmtDag, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261207a";
-import { maakUitslagPdf } from "./uitslag-pdf.js?v=20261207a";
-import { stapTitel } from "./regels.js?v=20261207a";
+import { db, $, el, t, fmtDatum, fmtKort, fmtDag, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261207b";
+import { maakUitslagPdf } from "./uitslag-pdf.js?v=20261207b";
+import { stapTitel } from "./regels.js?v=20261207b";
+import { uitslagGroepen, totaalStemmen } from "./uitslag.js?v=20261207b";
 
 const SOORTEN = {
   ander_emailadres: t("Ander e-mailadres ingevuld"),
@@ -73,14 +74,48 @@ async function vernieuw() {
   $("#uitslag-download").hidden = !(zichtbaar && d.status === "gesloten");
   $("#uitslag-slot-tekst").textContent = t("De uitslag is zichtbaar vanaf {datum}.", { datum: fmtDatum(d.eind_at) });
   if (zichtbaar) {
-    const totaal = d.uitslag.reduce((s, r) => s + Number(r.stemmen), 0);
-    $("#uitslag").replaceChildren(...d.uitslag.map((r, i) => {
-      const p = totaal ? Math.round((r.stemmen / totaal) * 100) : 0;
-      const balk = el("i");
-      balk.style.width = `${p}%`;
-      return el("div", { class: `r ${r.volgorde === 1000000 ? "onth" : `c${i % 4}`}` },
-        el("span", { text: r.volgorde === 1000000 ? t(r.naam) : r.naam }), el("span", { class: "balk" }, balk), el("em", { text: `${r.stemmen} · ${p}%` }));
+    const groepen = uitslagGroepen(d);
+    const meer = groepen.length > 1 || groepen[0]?.naam;
+    $("#uitslag").replaceChildren(...groepen.map((g) => {
+      const totaal = totaalStemmen(g);
+      const kop = meer ? el("div", { class: "groep-kop" },
+        el("h3", { text: t("Kiesgroep {naam}", { naam: g.naam }) }),
+        el("span", { class: "hint", text: [
+          g.zetels === 1 ? t("1 zetel") : t("{n} zetels", { n: g.zetels }),
+          g.geen_stemming ? null : t("{x} van {n} gestemd", { x: g.gestemd, n: g.kiezers }),
+        ].filter(Boolean).join(" · ") })) : null;
+      if (g.geen_stemming) {
+        return el("div", { class: "uitslag-groep" }, kop,
+          el("p", { class: "hint", text: t("Geen stemming nodig: er zijn niet meer kandidaten dan zetels. Alle kandidaten zijn gekozen.") }),
+          el("ul", { class: "gekozen-lijst" }, g.rijen.map((r) => el("li", { text: r.naam }))));
+      }
+      const rijen = g.rijen.map((r, i) => {
+        const p = totaal ? Math.round((r.stemmen / totaal) * 100) : 0;
+        const balk = el("i");
+        balk.style.width = `${p}%`;
+        return el("div", { class: `r ${r.onth ? "onth" : `c${i % 4}`}${r.gekozen ? " gekozen" : ""}` },
+          el("span", {}, r.naam,
+            r.gekozen ? el("span", { class: "chip ok mini-chip", text: t("gekozen") }) : null,
+            r.gelijk ? el("span", { class: "chip warn mini-chip", text: t("gelijk") }) : null),
+          el("span", { class: "balk" }, balk), el("em", { text: `${r.stemmen} · ${p}%` }));
+      });
+      const noot = g.gelijk ? el("p", { class: "notitie warn", text: t("Gelijk aantal stemmen op de grens van de laatste zetel. Volgens het reglement beslist het lot; de kiescommissie legt dit vast in het proces-verbaal.") }) : null;
+      return el("div", { class: "uitslag-groep" }, kop, ...rijen, noot);
     }));
+  }
+  // Opkomst per kiesgroep, ook als de uitslag nog vergrendeld is.
+  const groepen = Array.isArray(d.kiesgroepen) ? d.kiesgroepen : [];
+  $("#per-kiesgroep").hidden = !groepen.length;
+  if (groepen.length) {
+    $("#kiesgroep-opkomst").replaceChildren(el("table", {},
+      el("thead", {}, el("tr", {}, el("th", { text: t("Kiesgroep") }), el("th", { class: "getal", text: t("Zetels") }),
+        el("th", { class: "getal", text: t("Gestemd") }), el("th", { class: "getal", text: t("Opkomst") }))),
+      el("tbody", {}, groepen.map((g) => {
+        const n = Number(g.kiezers) || 0, x = Number(g.gestemd) || 0;
+        return el("tr", {}, el("td", { text: g.naam }), el("td", { class: "getal", text: g.zetels }),
+          el("td", { class: "getal", text: g.geen_stemming ? "–" : t("{x} van {n}", { x, n }) }),
+          el("td", { class: "getal", text: g.geen_stemming ? t("geen stemming nodig") : n ? `${Math.round((x / n) * 100)}%` : "–" }));
+      }))));
   }
   const extra = [];
   if (d.status === "open" && zichtbaar) extra.push(t("Dit is een tussenstand."));

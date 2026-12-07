@@ -108,6 +108,16 @@ dialog { border: 0; border-radius: 14px; padding: 0; max-width: min(440px, calc(
 dialog::backdrop { background: rgba(10, 16, 22, .55); }
 .venster { padding: 22px; display: grid; gap: 14px; }
 .venster .keuze { font: 800 22px var(--display); }
+.keuze ul, .keuze-lijst ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.keuze .groep, .keuze-lijst .groep { font: 600 13px var(--body); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 6px 0 2px; }
+.venster .keuze ul { font-size: 18px; }
+.keuze-lijst { font-weight: 700; }
+.onderdeel { display: grid; gap: 10px; min-width: 0; }
+.onderdeel-kop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
+.onderdeel-kop h2 { margin: 0; font-size: 20px; }
+.teller { font-variant-numeric: tabular-nums; font-weight: 600; }
+.teller.vol { color: var(--rood); }
+.tegel[role="checkbox"] .vink { border-radius: 8px; }
 
 /* Dashboard */
 .cijfers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
@@ -121,6 +131,13 @@ dialog::backdrop { background: rgba(10, 16, 22, .55); }
 .uitslag em { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; }
 .uitslag .r.c0 i { background: var(--c1); } .uitslag .r.c1 i { background: var(--c2); } .uitslag .r.c2 i { background: var(--c3); } .uitslag .r.c3 i { background: var(--c4); }
 .uitslag .r.onth i { background: var(--muted); }
+.uitslag-groep { display: grid; gap: 10px; min-width: 0; }
+.uitslag-groep + .uitslag-groep { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; }
+.groep-kop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; }
+.groep-kop h3 { margin: 0; font-size: 16px; }
+.uitslag .r.gekozen > span:first-child { font-weight: 700; }
+.mini-chip { font-size: 11px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
+.gekozen-lijst { margin: 0; padding-left: 20px; font-weight: 600; }
 .slot { display: grid; gap: 6px; justify-items: start; border: 1px dashed var(--line); border-radius: 8px; padding: 16px; }
 .alert { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
 .alert.af { border-left-color: var(--line); opacity: .8; }

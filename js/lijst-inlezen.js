@@ -1,5 +1,6 @@
 // E-maillijst inlezen uit CSV, Excel of geplakte Outlook-adressen.
-// Geeft { geldig: [{naam, email}], dubbel: [...], ongeldig: [...] } terug.
+// Geeft { geldig: [{naam, email, kiesgroep}], dubbel: [...], ongeldig: [...] } terug.
+// Een kolom "Kiesgroep" (of "Groep") wordt meegenomen als kiesgroep.
 
 const EMAIL = /^[^@\s<>"';,]+@[^@\s<>"';,]+\.[^@\s<>"';,]+$/;
 
@@ -9,6 +10,7 @@ export function opschonen(rijen) {
   for (const r of rijen) {
     const email = String(r.email || "").trim().toLowerCase().replace(/^mailto:/, "");
     const naam = String(r.naam || "").replace(/\s+/g, " ").trim();
+    const kiesgroep = String(r.kiesgroep || "").replace(/\s+/g, " ").trim();
     if (!EMAIL.test(email)) { if (email || naam) ongeldig.push({ naam, email: r.email || "" }); continue; }
     if (gezien.has(email)) {
       const eerder = gezien.get(email);
@@ -16,7 +18,7 @@ export function opschonen(rijen) {
       dubbel.push({ naam, email });
       continue;
     }
-    const rij = { naam, email };
+    const rij = kiesgroep ? { naam, email, kiesgroep } : { naam, email };
     gezien.set(email, rij);
     geldig.push(rij);
   }
@@ -58,6 +60,7 @@ export function uitTabel(rijen) {
   const iVoor = zoek(/^voornaam$/, /^first name$/);
   const iTussen = zoek(/^tussenvoegsel$/, /^middle name$/);
   const iAchter = zoek(/^achternaam$/, /^last name$/);
+  const iGroep = zoek(/^kiesgroep$/, /^constituency$/, /^wahlgruppe$/, /^groep$/);
   let data = rijen.slice(1);
 
   // Geen herkenbare kop: zoek de kolom met e-mailadressen en neem de rest als naam.
@@ -74,7 +77,7 @@ export function uitTabel(rijen) {
   return data.map((r) => {
     const cel = (i) => (i >= 0 ? String(r[i] ?? "").trim() : "");
     const naam = iNaam >= 0 ? cel(iNaam) : [cel(iVoor), cel(iTussen), cel(iAchter)].filter(Boolean).join(" ");
-    return { naam, email: cel(iMail) };
+    return { naam, email: cel(iMail), kiesgroep: cel(iGroep) };
   });
 }
 
