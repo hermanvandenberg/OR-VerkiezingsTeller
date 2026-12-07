@@ -149,9 +149,6 @@ Deno.serve(async (req) => {
   if (error) return new Response(error.message, { status: 500 });
   if (!rijen?.length) return Response.json({ verzonden: 0 });
 
-  const { data: inst } = await db.from("app_instellingen").select("*").eq("id", 1).single();
-  const site = String(inst?.site_url ?? "").replace(/\/+$/, "");
-
   let token: string;
   try {
     token = await graphToken();
@@ -160,12 +157,15 @@ Deno.serve(async (req) => {
     return new Response(String(e), { status: 502 });
   }
 
-  const cache = new Map<string, Verkiezing>();
-  async function verkiezing(id: string): Promise<Verkiezing> {
+  // Per verkiezing de gegevens en de huisstijl van de organisatie (OR) waar die bij hoort.
+  type Org = { naam: string; logo_url: string | null; site_url: string | null; thema: { primair?: string } | null };
+  const cache = new Map<string, Verkiezing & { org: Org | null }>();
+  async function verkiezing(id: string): Promise<Verkiezing & { org: Org | null }> {
     if (!cache.has(id)) {
-      const { data: v } = await db.from("verkiezingen").select("titel, toelichting, eind_at").eq("id", id).single();
+      const { data: v } = await db.from("verkiezingen").select("titel, toelichting, eind_at, organisatie_id").eq("id", id).single();
       const { data: k } = await db.from("kandidaten").select("naam, functie, foto_url").eq("verkiezing_id", id).order("volgorde");
-      cache.set(id, { ...(v as Omit<Verkiezing, "kandidaten">), kandidaten: k ?? [] });
+      const { data: o } = await db.from("organisaties").select("naam, logo_url, site_url, thema").eq("id", v?.organisatie_id).maybeSingle();
+      cache.set(id, { ...(v as Omit<Verkiezing, "kandidaten">), kandidaten: k ?? [], org: (o as Org) ?? null });
     }
     return cache.get(id)!;
   }
@@ -180,9 +180,14 @@ Deno.serve(async (req) => {
       continue;
     }
     const v = await verkiezing(r.verkiezing_id);
+    const site = String(v.org?.site_url ?? "").replace(/\/+$/, "");
+    if (!/^https:\/\//.test(site)) {
+      await db.rpc("mail_resultaat", { p_id: r.id, p_ok: false, p_fout: "Geen websiteadres ingesteld bij Huisstijl", p_opnieuw: false });
+      continue;
+    }
     const { onderwerp, html } = bouwMail(r.soort, r.naam, `${site}/stem.html#${r.token}`, v, {
-      organisatie: inst?.organisatie ?? "OR", logo_url: inst?.logo_url ?? null,
-      kleur: knopKleur(inst?.thema?.primair),
+      organisatie: v.org?.naam ?? "OR", logo_url: v.org?.logo_url ?? null,
+      kleur: knopKleur(v.org?.thema?.primair),
     });
     const res = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(afzender)}/sendMail`, {
       method: "POST",

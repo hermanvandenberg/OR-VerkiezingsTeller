@@ -1,6 +1,6 @@
 // Stempagina: één kandidaat (of onthouden) kiezen en bevestigen. De persoonlijke link is de controle.
-import { db, $, $$, el, t, fmtDatum, fotoOf, laadHuisstijl } from "./gemeen.js?v=20261126a";
-import { pasThemaToe } from "./thema.js?v=20261126a";
+import { db, $, $$, el, t, fmtDatum, fotoOf } from "./gemeen.js?v=20261204a";
+import { pasThemaToe } from "./thema.js?v=20261204a";
 
 const token = location.hash.replace(/^#/, "").trim().toLowerCase();
 // Voorbeeld vanuit het beheerscherm: gegevens komen van dat venster, er wordt niets verstuurd.
@@ -8,6 +8,9 @@ const voorbeeld = token === "voorbeeld";
 let keuze = null; // { id: uuid | null, naam: string }
 
 function geenStem(kop, tekst) {
+  // Zonder logo van de OR het vaste OR-icoon tonen.
+  const logo = $("img.logo");
+  for (const icoon of $$(".or-icoon[data-reserve]")) icoon.toggleAttribute("hidden", !!(logo && !logo.hidden));
   $("#laden").hidden = true;
   $("#biljet").hidden = true;
   $("#geen-stem-kop").textContent = kop;
@@ -32,9 +35,13 @@ function toonBiljet(b) {
   $("#titel").textContent = b.titel;
   document.title = t("Stemmen · {titel}", { titel: b.titel });
   $("#sluit").textContent = t("Stemmen kan tot {datum}", { datum: fmtDatum(b.eind_at) });
+  // Huisstijl van de OR waar deze verkiezing bij hoort.
+  if (b.thema) pasThemaToe(b.thema);
   for (const img of $$("img.logo")) {
     if (b.logo_url) { img.src = b.logo_url; img.alt = b.organisatie || t("Logo"); img.hidden = false; }
   }
+  // Het vaste OR-icoon alleen tonen als er geen logo is.
+  for (const icoon of $$(".or-icoon[data-reserve]")) icoon.toggleAttribute("hidden", !!b.logo_url);
 
   if (b.al_gestemd) return geenStem(t("Je hebt al gestemd"), t("Met deze link is al een stem uitgebracht. Iedere collega kan één keer stemmen."));
   if (b.status === "nog_niet_open") return geenStem(t("De stemming is nog niet open"), t("Je kunt stemmen vanaf {datum}. Bewaar de mail met je link.", { datum: fmtDatum(b.start_at) }));
@@ -146,7 +153,6 @@ function startVoorbeeld() {
 
 async function start() {
   if (voorbeeld) return startVoorbeeld();
-  laadHuisstijl().catch(() => {});
   if (!/^[0-9a-f]{64}$/.test(token)) {
     return geenStem(t("Deze link werkt niet"), t("Open de stempagina via de knop in je uitnodigingsmail. Kopieer je de link, neem dan de hele link mee."));
   }

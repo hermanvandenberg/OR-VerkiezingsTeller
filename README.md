@@ -39,6 +39,7 @@ De stemming is volledig anoniem. Een stem wordt opgeslagen zonder naam, e-mailad
 ### 1. Supabase-project maken
 1. Maak een gratis account op [supabase.com](https://supabase.com) en een nieuw project. Kies als regio **Central EU (Frankfurt)** en een sterk databasewachtwoord.
 2. Open **SQL Editor**, plak de inhoud van [`supabase/schema.sql`](supabase/schema.sql), vervang **onderaan** `JOUW-EMAIL@BEDRIJF.NL` door jouw e-mailadres, en klik **Run**.
+3. Plak daarna in een nieuwe query [`supabase/updates/008-organisaties.sql`](supabase/updates/008-organisaties.sql) en klik **Run**. Daarmee wordt jouw OR de eerste organisatie en ben jij platformbeheerder (zie "Meerdere organisaties").
 
 ### 2. Inloggen instellen
 In Supabase onder **Authentication**:
@@ -131,6 +132,26 @@ Het vernietigen gebeurt elke nacht om 03:15 via de planner van Supabase (pg_cron
 Ga in het beheerscherm naar **E-maillijst** en klik op **Hele lijst verwijderen**. Na bevestiging zijn alle kiezers van deze verkiezing weg en kun je meteen een nieuwe lijst inladen. Kandidaten en instellingen blijven staan. De knop staat er alleen zolang er nog geen stemlinks zijn verstuurd (ook niet via Word samenvoegen) en niemand heeft gestemd; daarna kun je kiezers alleen nog een voor een weghalen. Alleen de beheerder ziet deze knop, en de database staat het ook alleen de beheerder toe. Het verwijderen komt in het logboek.
 
 **Al eerder geïnstalleerd?** Voer dan eenmalig [`supabase/updates/007-kiezerslijst-leegmaken.sql`](supabase/updates/007-kiezerslijst-leegmaken.sql) uit in de **SQL Editor**.
+
+## Meerdere organisaties (OR'en)
+
+De app kan meerdere ondernemingsraden tegelijk bedienen, elk met een eigen omgeving: eigen naam, logo en thema, eigen verkiezingen, kandidaten, kiezerslijsten, kiescommissie, meldingen en logboek. De database zorgt ervoor dat niemand gegevens van een andere organisatie kan zien of wijzigen, ook niet door de schermen te omzeilen. Stemmen blijven 100% anoniem; aan de stemmen is niets veranderd.
+
+- **Platformbeheerder** (jij): ziet in het beheerscherm het extra tabblad **Organisaties**. Daar maak je een nieuwe organisatie aan met een naam, een korte naam (bijvoorbeeld `voorbeeld`) en de naam en het e-mailadres van de eerste beheerder. Die krijgt een uitnodigingsmail. Je ziet per organisatie de beheerder, het aantal commissieleden en verkiezingen en de status (demo, actief, verlopen), maar nooit kiezers, stemmen of het logboek van een andere organisatie.
+- **Beheerder van een organisatie**: richt de eigen huisstijl, verkiezingen en kiescommissie in, precies zoals hiervoor.
+- Een e-mailadres hoort bij precies één organisatie.
+- Logo's en foto's van een organisatie komen in een eigen map. Logo's en foto's die er al waren blijven werken.
+- De status (demo, actief, verlopen) wordt nu alleen bijgehouden; de beperkingen voor demo en verlopen komen in een latere versie.
+- **Outlook automatisch** gebruikt de Microsoft-gegevens die bij de functie `mail-verwerken` zijn ingesteld, dus de Outlook-omgeving van één organisatie. Andere organisaties gebruiken voorlopig Word samenvoegen; mailen vanaf een eigen adres voor alle organisaties volgt later.
+
+**Al eerder geïnstalleerd? Overstappen gaat zo (ongeveer 10 minuten), in deze volgorde:**
+1. Maak eerst een reservekopie: Supabase > **Database > Backups**, of exporteer de uitslag-pdf's van je verkiezingen.
+2. Merge de pull request en wacht 2 minuten tot de website is bijgewerkt.
+3. **SQL Editor**: plak [`supabase/updates/008-organisaties.sql`](supabase/updates/008-organisaties.sql) en klik **Run**. Onderaan zie je één organisatie met al je verkiezingen. De oude huisstijltabel blijft als reservekopie bewaard (`private.app_instellingen_oud`).
+4. **Edge Functions**: open `commissie-uitnodigen` en plak de nieuwe [`index.ts`](supabase/functions/commissie-uitnodigen/index.ts), klik **Deploy**. Doe hetzelfde voor `mail-verwerken` als je die gebruikt ([`index.ts`](supabase/functions/mail-verwerken/index.ts)).
+5. Open de app met **Ctrl+F5**. Bovenaan staat nu achter je naam de naam van je OR, en in het beheerscherm het tabblad **Organisaties**.
+
+Tussen stap 2 en 3 werkt de app even niet; doe ze dus direct na elkaar.
 
 ## Een volgende verkiezing
 
@@ -243,5 +264,6 @@ supabase/cron.sql                                     planner voor automatisch m
 supabase/functions/mail-verwerken/index.ts           mailfunctie via Microsoft Graph (optie B)
 supabase/functions/thema-ophalen/                     thema voorstellen uit de bedrijfswebsite
 supabase/functions/groep-leden/index.ts              leden van een verzamelmail ophalen uit Microsoft 365
+supabase/functions/commissie-uitnodigen/index.ts     uitnodigingsmail voor commissieleden en nieuwe beheerders
 supabase/updates/                                     aanvullingen voor een bestaande database
 ```

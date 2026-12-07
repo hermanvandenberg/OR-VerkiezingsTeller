@@ -1,7 +1,8 @@
 // OR-VerkiezingsTeller · commissie-uitnodigen
 // Mailt een commissielid een uitnodiging met een link om een account te maken.
 // Alleen de ingelogde beheerder (met tweestapsverificatie) mag dit gebruiken, en
-// alleen voor adressen die al in de lijst van de kiescommissie staan.
+// alleen voor adressen die al in de kiescommissie van de eigen organisatie staan.
+// De platformbeheerder mag ook de eerste beheerder van een nieuwe organisatie mailen.
 // Na de link kiest het lid een wachtwoord en stelt het tweestapsverificatie in.
 //
 // Aanmaken: Edge Functions > Deploy a new function > Via editor, naam
@@ -24,8 +25,10 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
   auth: { persistSession: false },
 });
 
-// Geeft de naam van de beheerder terug, of null als de aanroeper geen beheerder is.
-async function beheerder(req: Request): Promise<string | null> {
+type Beheerder = { naam: string; organisatie_id: string; platform: boolean };
+
+// Geeft de beheerder terug, of null als de aanroeper geen beheerder is.
+async function beheerder(req: Request): Promise<Beheerder | null> {
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!jwt) return null;
   const { data: { user } } = await db.auth.getUser(jwt);
@@ -36,8 +39,11 @@ async function beheerder(req: Request): Promise<string | null> {
   } catch {
     return null;
   }
-  const { data } = await db.from("toegang").select("rol, naam").eq("user_id", user.id).maybeSingle();
-  return data?.rol === "beheerder" ? data.naam : null;
+  const { data } = await db.from("toegang").select("rol, naam, email, organisatie_id").eq("user_id", user.id).maybeSingle();
+  if (data?.rol !== "beheerder") return null;
+  // Platformbeheerder (mag ook de eerste beheerder van een nieuwe organisatie uitnodigen)?
+  const { data: platform } = await db.rpc("is_platformbeheerder_email", { p_email: data.email });
+  return { naam: data.naam, organisatie_id: data.organisatie_id, platform: platform === true };
 }
 
 Deno.serve(async (req) => {
@@ -47,22 +53,31 @@ Deno.serve(async (req) => {
   if (!wie) return json({ code: "geen_toegang" }, 403);
 
   const email = String((await req.json().catch(() => ({}))).email ?? "").trim().toLowerCase();
-  const { data: lid } = await db.from("toegang").select("naam, rol").eq("email", email).maybeSingle();
-  if (!lid || lid.rol !== "commissie") return json({ code: "onbekend" });
+  const { data: lid } = await db.from("toegang").select("naam, rol, organisatie_id").eq("email", email).maybeSingle();
+  if (!lid) return json({ code: "onbekend" });
+  // Een beheerder nodigt alleen commissieleden van de eigen organisatie uit. De
+  // platformbeheerder mag daarnaast de beheerder van een andere organisatie uitnodigen.
+  const eigen = lid.organisatie_id === wie.organisatie_id && lid.rol === "commissie";
+  const nieuweOrg = wie.platform && lid.organisatie_id !== wie.organisatie_id && lid.rol === "beheerder";
+  if (!eigen && !nieuweOrg) return json({ code: "onbekend" });
 
-  const { data: inst } = await db.from("app_instellingen").select("site_url, organisatie").eq("id", 1).maybeSingle();
+  const { data: inst } = await db.from("organisaties").select("site_url, naam").eq("id", lid.organisatie_id).maybeSingle();
   const site = String(inst?.site_url ?? "").replace(/\/+$/, "");
   if (!/^https:\/\//.test(site)) return json({ code: "geen_site" });
 
   const { error } = await db.auth.admin.inviteUserByEmail(email, {
     redirectTo: `${site}/index.html`,
-    data: { naam: lid.naam, organisatie: inst?.organisatie ?? "" },
+    data: { naam: lid.naam, organisatie: inst?.naam ?? "" },
   });
   if (error) {
     if (/already|registered|exists/i.test(error.message)) return json({ code: "al_geregistreerd" });
     if (/rate limit/i.test(error.message)) return json({ code: "limiet" });
     return json({ code: "mail_mislukt", detail: error.message.slice(0, 200) });
   }
-  await db.from("logboek").insert({ wie, actie: "uitnodiging commissielid gemaild", details: { email } }).then(() => {}, () => {});
+  await db.from("logboek").insert({
+    wie: wie.naam, organisatie_id: wie.organisatie_id,
+    actie: nieuweOrg ? "uitnodiging beheerder nieuwe organisatie gemaild" : "uitnodiging commissielid gemaild",
+    details: { email },
+  }).then(() => {}, () => {});
   return json({ ok: true });
 });

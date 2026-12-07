@@ -1,6 +1,6 @@
 // Scherm van de kiescommissie.
-import { db, $, el, t, fmtDatum, fmtKort, fmtDag, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261126a";
-import { maakUitslagPdf } from "./uitslag-pdf.js?v=20261126a";
+import { db, $, el, t, fmtDatum, fmtKort, fmtDag, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261204a";
+import { maakUitslagPdf } from "./uitslag-pdf.js?v=20261204a";
 
 const SOORTEN = {
   ander_emailadres: t("Ander e-mailadres ingevuld"),
@@ -180,7 +180,7 @@ $("#uitloggen").addEventListener("click", uitloggen);
 
 (async function start() {
   account = await vereisLogin("commissie");
-  $("#wie").textContent = t("Ingelogd als {naam}", { naam: account.naam });
+  $("#wie").textContent = [t("Ingelogd als {naam}", { naam: account.naam }), account.organisatie].filter(Boolean).join(" · ");
   $("#naar-beheer").hidden = account.rol !== "beheerder";
   $("#pagina").hidden = false;
   laadHuisstijl().then((h) => { instellingen = h; }, () => {});
