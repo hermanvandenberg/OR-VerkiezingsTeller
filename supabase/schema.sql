@@ -4,8 +4,9 @@
 -- Vervang eerst JOUW-EMAIL@BEDRIJF.NL (onderaan) door het e-mailadres
 -- van de beheerder.
 -- Voer daarna supabase/updates/008-organisaties.sql (meerdere
--- organisaties) en 009-reglement-tijdlijn.sql (kiesreglement en tijdlijn)
--- uit; de updates 001 t/m 007 zitten al in dit bestand.
+-- organisaties), 009-reglement-tijdlijn.sql (kiesreglement en tijdlijn)
+-- en 010-kiesgroepen.sql (kiesgroepen en stembiljet) uit; de updates
+-- 001 t/m 007 zitten al in dit bestand.
 -- =====================================================================
 
 create extension if not exists pgcrypto with schema extensions;

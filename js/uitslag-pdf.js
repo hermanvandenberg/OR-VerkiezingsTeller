@@ -1,9 +1,10 @@
 // Uitslag als PDF in de huisstijl: logo, kleuren van het thema, uitslag met balken,
 // kerngetallen en ruimte voor handtekeningen van de kiescommissie.
 // jsPDF wordt pas geladen als iemand op de knop klikt.
-import { t, fmtDatum } from "./gemeen.js?v=20261207a";
-import { themaVariabelen, naarRgb } from "./thema.js?v=20261207a";
-import { laadAlsPng } from "./word-sjabloon.js?v=20261207a";
+import { t, fmtDatum } from "./gemeen.js?v=20261207b";
+import { themaVariabelen, naarRgb } from "./thema.js?v=20261207b";
+import { laadAlsPng } from "./word-sjabloon.js?v=20261207b";
+import { uitslagGroepen, totaalStemmen } from "./uitslag.js?v=20261207b";
 
 const JSPDF_URL = "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";
 const JSPDF_SRI = "sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/";
@@ -94,35 +95,61 @@ export async function maakUitslagPdf(d, instellingen = {}) {
   tekst(t("{start} tot {eind}", { start: fmtDatum(d.start_at), eind: fmtDatum(d.eind_at) }), M, y, { pt: 10, c: GRIJS });
   y += 10;
 
-  // Uitslag met balken, in een kader zoals op het dashboard
-  const totaal = d.uitslag.reduce((s, r) => s + Number(r.stemmen), 0);
+  // Nieuwe pagina als het volgende blok niet meer past.
+  const ruimte = (h) => {
+    if (y + h <= 276) return;
+    doc.addPage();
+    doc.setFillColor(...KNOP);
+    doc.rect(0, 0, B, 6, "F");
+    y = 18;
+  };
+
+  // Uitslag met balken, per kiesgroep in een kader zoals op het dashboard
+  const groepen = uitslagGroepen(d);
+  const meer = groepen.length > 1 || groepen[0]?.naam;
   const rijH = 11;
-  const kaderH = 16 + d.uitslag.length * rijH + 4;
-  doc.setDrawColor(...LIJN);
-  doc.setLineWidth(0.3);
-  doc.roundedRect(M, y, W, kaderH, 2.5, 2.5, "S");
-  tekst(t("Stemmen per kandidaat"), M + 6, y + 9, { pt: 12, vet: true });
-  let ry = y + 18;
-  const naamB = 58, getalB = 34, balkX = M + 6 + naamB, balkB = W - 12 - naamB - getalB;
-  // Vetgedrukt: de kandidaat met de meeste stemmen, alleen als die alleen bovenaan staat.
-  const kand = d.uitslag.filter((r) => r.volgorde !== 1000000).map((r) => Number(r.stemmen));
-  const hoogste = Math.max(0, ...kand);
-  const winnaar = hoogste > 0 && kand.filter((n) => n === hoogste).length === 1 ? hoogste : null;
-  d.uitslag.forEach((r, i) => {
-    const onth = r.volgorde === 1000000;
-    const p = totaal ? (Number(r.stemmen) / totaal) * 100 : 0;
-    const naam = doc.setFont("helvetica", "normal").setFontSize(10.5).splitTextToSize(veilig(onth ? t(r.naam) : r.naam), naamB - 3)[0];
-    tekst(naam, M + 6, ry + 1.5, { pt: 10.5, vet: !onth && Number(r.stemmen) === winnaar });
-    doc.setFillColor(...VLAK);
-    doc.roundedRect(balkX, ry - 2.5, balkB, 5, 1.5, 1.5, "F");
-    if (p > 0) {
-      doc.setFillColor(...(onth ? GRIJS : BALKEN[i % 4]));
-      doc.roundedRect(balkX, ry - 2.5, Math.max(3, (balkB * p) / 100), 5, 1.5, 1.5, "F");
-    }
-    tekst(`${r.stemmen} · ${Math.round(p)}%`, M + W - 6, ry + 1.5, { pt: 10.5, align: "right" });
-    ry += rijH;
-  });
-  y += kaderH + 8;
+  const naamB = 66, getalB = 34;
+  let totaal = 0;
+  for (const g of groepen) {
+    const gTotaal = totaalStemmen(g);
+    totaal += gTotaal;
+    const kopTekst = meer ? t("Kiesgroep {naam}", { naam: g.naam }) : t("Stemmen per kandidaat");
+    const sub = [g.zetels === 1 ? t("1 zetel") : t("{n} zetels", { n: g.zetels }),
+      g.geen_stemming ? t("geen stemming nodig") : t("{x} van {n} gestemd", { x: g.gestemd, n: g.kiezers })].join(" · ");
+    const noot = g.geen_stemming
+      ? t("Geen stemming nodig: er zijn niet meer kandidaten dan zetels. Alle kandidaten zijn gekozen.")
+      : g.gelijk ? t("Gelijk aantal stemmen op de grens van de laatste zetel. Volgens het reglement beslist het lot; de kiescommissie legt dit vast in het proces-verbaal.") : "";
+    const nootRegels = noot ? doc.setFont("helvetica", "normal").setFontSize(9).splitTextToSize(veilig(noot), W - 12) : [];
+    const kaderH = 16 + (meer ? 5 : 0) + g.rijen.length * rijH + (nootRegels.length ? nootRegels.length * 4.2 + 3 : 0) + 4;
+    ruimte(kaderH);
+    doc.setDrawColor(...LIJN);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(M, y, W, kaderH, 2.5, 2.5, "S");
+    tekst(kopTekst, M + 6, y + 9, { pt: 12, vet: true });
+    if (meer || g.zetels > 1) tekst(sub, M + W - 6, y + 9, { pt: 9, c: GRIJS, align: "right" });
+    let ry = y + 18 + (meer ? 5 : 0);
+    const balkX = M + 6 + naamB, balkB = W - 12 - naamB - getalB;
+    g.rijen.forEach((r, i) => {
+      const p = gTotaal ? (r.stemmen / gTotaal) * 100 : 0;
+      const label = r.naam + (r.gekozen ? ` (${t("gekozen")})` : r.gelijk ? ` (${t("gelijk")})` : "");
+      const naam = doc.setFont("helvetica", r.gekozen ? "bold" : "normal").setFontSize(10.5).splitTextToSize(veilig(label), naamB - 3)[0];
+      tekst(naam, M + 6, ry + 1.5, { pt: 10.5, vet: !!r.gekozen });
+      if (!g.geen_stemming) {
+        doc.setFillColor(...VLAK);
+        doc.roundedRect(balkX, ry - 2.5, balkB, 5, 1.5, 1.5, "F");
+        if (p > 0) {
+          doc.setFillColor(...(r.onth ? GRIJS : BALKEN[i % 4]));
+          doc.roundedRect(balkX, ry - 2.5, Math.max(3, (balkB * p) / 100), 5, 1.5, 1.5, "F");
+        }
+        tekst(`${r.stemmen} · ${Math.round(p)}%`, M + W - 6, ry + 1.5, { pt: 10.5, align: "right" });
+      }
+      ry += rijH;
+    });
+    if (nootRegels.length) tekst(nootRegels, M + 6, ry, { pt: 9, c: GRIJS });
+    y += kaderH + 6;
+  }
+  y += 2;
+  ruimte(40);
 
   // Kerngetallen in een vlak in de zachte themakleur
   const opkomst = d.kiezers ? Math.round((d.gestemd / d.kiezers) * 100) : 0;
@@ -148,10 +175,12 @@ export async function maakUitslagPdf(d, instellingen = {}) {
 
   const uitleg = doc.setFont("helvetica", "normal").setFontSize(9.5).splitTextToSize(veilig(
     t("De stemming was geheim. Stemmen zijn opgeslagen zonder naam, e-mailadres of tijdstip; niemand kan zien wie op wie heeft gestemd. \"Onthouden\" telt mee voor de opkomst, niet voor een kandidaat.")), W);
+  ruimte(uitleg.length * 4.5);
   tekst(uitleg, M, y, { pt: 9.5, c: GRIJS });
   y += uitleg.length * 4.5 + 14;
 
   // Vaststelling door de kiescommissie
+  ruimte(60);
   tekst(t("Vastgesteld door de kiescommissie"), M, y, { pt: 12, vet: true });
   y += 18;
   const tekenB = (W - 10) / 2;
@@ -165,11 +194,15 @@ export async function maakUitslagPdf(d, instellingen = {}) {
     y += 20;
   }
 
-  // Voetregel
-  doc.setDrawColor(...LIJN);
-  doc.line(M, 282, B - M, 282);
-  tekst(t("Gemaakt op {datum}", { datum: fmtDatum(new Date().toISOString()) }), M, 287, { pt: 8.5, c: GRIJS });
-  tekst(instellingen.organisatie || t("Ondernemingsraad"), B - M, 287, { pt: 8.5, c: GRIJS, align: "right" });
+  // Voetregel op elke pagina
+  const paginas = doc.getNumberOfPages();
+  for (let n = 1; n <= paginas; n++) {
+    doc.setPage(n);
+    doc.setDrawColor(...LIJN);
+    doc.line(M, 282, B - M, 282);
+    tekst(t("Gemaakt op {datum}", { datum: fmtDatum(new Date().toISOString()) }), M, 287, { pt: 8.5, c: GRIJS });
+    tekst(paginas > 1 ? `${instellingen.organisatie || t("Ondernemingsraad")} · ${n}/${paginas}` : instellingen.organisatie || t("Ondernemingsraad"), B - M, 287, { pt: 8.5, c: GRIJS, align: "right" });
+  }
 
   return doc.output("blob");
 }
