@@ -2,11 +2,11 @@
 import {
   db, $, $$, el, fmtDatum, fmtKort, fmtDag, naarLokaal, vanLokaal, fotoOf, laadHuisstijl,
   vereisLogin, uitloggen, foutTekst, download, csvRegel, t,
-} from "./gemeen.js?v=20261207b";
-import { parseCsv, uitTabel, uitOutlook, opschonen } from "./lijst-inlezen.js?v=20261207b";
-import { maakWordSjabloon, laadAlsPng } from "./word-sjabloon.js?v=20261207b";
-import { STANDAARD, LETTERTYPEN, pasThemaToe, themaVariabelen } from "./thema.js?v=20261207b";
-import { metAfwijkingen } from "./regels.js?v=20261207b";
+} from "./gemeen.js?v=20261207c";
+import { parseCsv, uitTabel, uitOutlook, opschonen } from "./lijst-inlezen.js?v=20261207c";
+import { maakWordSjabloon, laadAlsPng } from "./word-sjabloon.js?v=20261207c";
+import { STANDAARD, LETTERTYPEN, pasThemaToe, themaVariabelen } from "./thema.js?v=20261207c";
+import { metAfwijkingen, compleet, naarDag, dagTekst, plusDagen, vrijeDag, termijnTekst, vandaag, STAPPEN } from "./regels.js?v=20261207c";
 
 let verkiezingen = [];
 let huidig = null;          // de gekozen verkiezing (object) of null bij een nieuwe
@@ -186,8 +186,11 @@ function vulFormulier(v) {
   $("#v-verzend").value = v?.verzendwijze ?? "samenvoegen";
   $("#herinneringen").replaceChildren(...(v?.herinneringen ?? []).map((h) => herinneringRij(naarLokaal(h))));
   toonBewaartermijn(v);
+  $("#v-einde-zitting").value = v?.einde_zitting ?? "";
+  $("#plan-uitkomst").hidden = true;
 
   const vast = begonnen();
+  $("#plan-blok").hidden = !!vast;
   for (const id of ["#v-start", "#v-uitslag"]) $(id).disabled = !!vast;
   $("#verkiezing-weg").hidden = !v;
 
@@ -202,6 +205,68 @@ function vulFormulier(v) {
     $("#start-uitleg").textContent = t("De stemming gaat vanzelf open op {datum}. Wil je nu al beginnen, klik dan op de knop. Daarna liggen de kandidaten vast en kun je de uitnodigingen versturen.", { datum: fmtDatum(v.start_at) });
   }
 }
+
+/* Start en einde van de stemming uitrekenen vanaf het einde van de zittingsperiode. */
+
+let reglementRegels; // undefined: nog niet geladen; null: geen reglement
+async function laadReglement() {
+  if (reglementRegels !== undefined) return reglementRegels;
+  const { data, error } = await db.from("reglementen").select("regels").maybeSingle();
+  reglementRegels = error ? null : data?.regels ?? null;
+  return reglementRegels;
+}
+
+// Geeft { start, eind, eerste, venster } in dagen (UTC-middernacht), of null.
+function stemperiodeUitrekenen(regels, eindeZitting, duur) {
+  const einde = naarDag(eindeZitting);
+  if (!einde) return null;
+  const r = compleet(regels || {});
+  const v = r.stemdag_venster;
+  const min = v.aan ? Number(v.min_weken) || 0 : 2;
+  const max = v.aan ? Math.max(Number(v.max_weken) || 0, min) : 4;
+  const laatsteEind = plusDagen(einde, -min * 7);
+  const vroegsteStart = plusDagen(einde, -max * 7);
+  // Midden van het venster, terug naar de maandag van die week.
+  let start = plusDagen(einde, -Math.round(((min + max) / 2) * 7));
+  while (start.getUTCDay() !== 1) start = plusDagen(start, -1);
+  // Past de hele stemperiode niet vóór de grens, dan een week eerder.
+  while (plusDagen(start, duur - 1) > laatsteEind && start > vroegsteStart) start = plusDagen(start, -7);
+  let eind = plusDagen(start, duur - 1);
+  // Niet beginnen of eindigen op een feestdag.
+  while (vrijeDag(start) && start < eind) start = plusDagen(start, 1);
+  while (vrijeDag(eind) && eind > start) eind = plusDagen(eind, -1);
+  if (duur === 1) eind = start;
+  const termijnen = STAPPEN.map((s) => r.termijnen[s.sleutel]).filter((tm) => tm && tm.aan !== false)
+    .map((tm) => (Number.isFinite(tm.van) ? tm.van : tm.tot)).filter(Number.isFinite);
+  const eerste = termijnen.length ? Math.min(...termijnen) : null;
+  return { start, eind, eerste, min, max, vroegsteStart, laatsteEind, venster: v.aan, art: v.art };
+}
+
+$("#v-uitrekenen").addEventListener("click", async () => {
+  wisFout();
+  const einde = $("#v-einde-zitting").value;
+  if (!einde) { $("#v-einde-zitting").focus(); return toonFout(t("Vul eerst het einde van de zittingsperiode in.")); }
+  const regels = await laadReglement();
+  const p = stemperiodeUitrekenen(regels, einde, Number($("#v-duur").value) || 5);
+  $("#v-start").value = `${dagTekst(p.start)}T08:00`;
+  $("#v-eind").value = `${dagTekst(p.eind)}T17:00`;
+  const regelsTekst = [];
+  regelsTekst.push(p.venster
+    ? t("Volgens het reglement{art} ligt de stemming {min} tot {max} weken voor het einde van de zittingsperiode.", { art: p.art ? ` (art. ${p.art})` : "", min: p.min, max: p.max })
+    : t("Het reglement noemt geen vaste periode voor de stemdag. De app kiest ongeveer 3 weken voor het einde van de zittingsperiode."));
+  regelsTekst.push(t("Stemmen van {start} tot {eind}.", { start: `${fmtDag(dagTekst(p.start))}, 08:00`, eind: `${fmtDag(dagTekst(p.eind))}, 17:00` }));
+  if (p.eind > p.laatsteEind || p.start < p.vroegsteStart) regelsTekst.push(t("Let op: deze stemperiode past niet helemaal binnen het reglement. Kies een kortere stemperiode of pas de datums aan."));
+  if (Number.isFinite(p.eerste)) {
+    const begin = plusDagen(p.start, p.eerste);
+    regelsTekst.push(begin < vandaag()
+      ? t("Let op: volgens de tijdlijn had het voortraject al op {datum} moeten beginnen ({termijn}). Begin zo snel mogelijk, of leg een afwijking vast op de Tijdlijn.", { datum: fmtDag(dagTekst(begin)), termijn: termijnTekst(p.eerste) })
+      : t("Het voortraject begint uiterlijk {datum} ({termijn}). Na het opslaan zie je alle stappen op de Tijdlijn.", { datum: fmtDag(dagTekst(begin)), termijn: termijnTekst(p.eerste) }));
+  }
+  if (!regels) regelsTekst.push(t("Er is nog geen reglement opgeslagen. De app gebruikt de standaardregels. Stel het reglement in bij Reglement."));
+  const uit = $("#plan-uitkomst");
+  uit.textContent = regelsTekst.join(" ");
+  uit.hidden = false;
+});
 
 $("#verkiezing-starten").addEventListener("click", async () => {
   wisFout();
@@ -286,6 +351,20 @@ $("#verkiezing-form").addEventListener("submit", async (e) => {
     ? await db.from("verkiezingen").update(rij).eq("id", huidig.id).select().single()
     : await db.from("verkiezingen").insert(rij).select().single();
   if (error) return toonFout(error);
+  // Einde zittingsperiode ingevuld: meteen de tijdlijn instellen (stemdag = eerste dag van de stemming).
+  const eindeZitting = $("#v-einde-zitting").value;
+  if (eindeZitting && !$("#plan-blok").hidden && eindeZitting !== (data.einde_zitting || "")) {
+    const stemdag = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date(data.start_at));
+    const { error: fout } = await db.rpc("tijdlijn_instellen", {
+      p_verkiezing: data.id, p_soort: data.soort || "regulier", p_stemdag: stemdag, p_einde_zitting: eindeZitting,
+      p_afwijkingen: data.afwijkingen || {}, p_grondslag: data.grondslag || null, p_regels_vernieuwen: false,
+    });
+    if (fout) {
+      meld("#verkiezing-ok", t("Opgeslagen"));
+      await laadVerkiezingen(data.id);
+      return toonFout(t("De verkiezing is opgeslagen, maar de tijdlijn kon niet worden ingesteld: {fout}", { fout: foutTekst(fout) }));
+    }
+  }
   meld("#verkiezing-ok", t("Opgeslagen"));
   await laadVerkiezingen(data.id);
 });

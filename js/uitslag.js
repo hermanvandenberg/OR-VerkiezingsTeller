@@ -1,6 +1,6 @@
 // Uitslag per kiesgroep (of voor de hele lijst) en wie er gekozen is.
 // Gebruikt door het dashboard en de PDF, zodat beide hetzelfde laten zien.
-import { t } from "./gemeen.js?v=20261207b";
+import { t } from "./gemeen.js?v=20261207c";
 
 const ONTHOUDEN = 1000000; // volgorde van de regel "Onthouden" in de uitslag
 
