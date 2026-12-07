@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; connect-src https://*.supabase.co https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tijdlijn · OR-VerkiezingsTeller</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+  <link rel="icon" href="img/icoon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/stijl.css?v=20261207a">
+  <script src="js/modus.js?v=20261207a"></script>
+  <script defer src="js/vertalingen.js?v=20261207a"></script>
+  <script defer src="js/taal.js?v=20261207a"></script>
+</head>
+<body>
+  <main class="wrap" hidden id="pagina">
+    <header class="kop">
+      <div class="brand">
+        <svg class="or-icoon" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="currentColor"/><g transform="rotate(-8 24 15)"><rect x="15.5" y="5" width="17" height="20" rx="2" fill="#fff"/><path d="M19.5 15.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="9" y="22" width="30" height="19" rx="3" fill="#fff"/><rect x="16" y="22" width="16" height="2.6" rx="1.3" fill="currentColor"/><text x="24" y="37" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="10" fill="currentColor">OR</text></svg>
+        <div><strong>Tijdlijn</strong><small id="wie"></small></div>
+      </div>
+      <div class="rij">
+        <div data-taal></div>
+        <div data-weergave></div>
+        <button class="knop licht klein" id="uitloggen" type="button">Uitloggen</button>
+      </div>
+    </header>
+    <nav class="paginas" aria-label="Pagina's">
+      <a href="tijdlijn.html" aria-current="page">Tijdlijn</a>
+      <a href="dashboard.html">Kiescommissie</a>
+      <a href="reglement.html">Reglement</a>
+      <a href="beheer.html" data-alleen-beheerder hidden>Beheer</a>
+    </nav>
+    <p id="fout" class="fout" role="alert" hidden></p>
+
+    <div id="geen-reglement" class="notitie warn" hidden>
+      <b>Er is nog geen kiesreglement ingesteld.</b>
+      <span>De tijdlijn rekent alle datums uit op basis van het kiesreglement van jullie OR.</span>
+      <div class="rij"><a class="knop klein" href="reglement.html" data-alleen-beheerder hidden>Reglement instellen</a><span class="hint" data-alleen-commissie hidden>Vraag de beheerder om het reglement in te stellen.</span></div>
+    </div>
+
+    <div class="rij" id="keuze-rij" hidden>
+      <label class="veld" for="verkiezing">Verkiezing
+        <select id="verkiezing"></select>
+      </label>
+    </div>
+
+    <div id="leeg" class="notitie" hidden>
+      <b>Er is nog geen verkiezing.</b>
+      <span>Maak in het beheerscherm een verkiezing aan met de stemdag. Daarna rekent de app hier alle stappen terug.</span>
+      <div class="rij"><a class="knop klein" href="beheer.html" data-alleen-beheerder hidden>Naar beheer</a></div>
+    </div>
+
+    <section id="instellingen" class="kaart" hidden>
+      <div class="kop">
+        <h2>Deze verkiezing</h2>
+        <button type="button" class="knop licht klein" id="instellen" data-alleen-beheerder hidden>Instellen</button>
+      </div>
+      <div id="samenvatting" class="rij"></div>
+      <p id="regels-info" class="hint"></p>
+
+      <form id="instel-form" class="stapel" hidden novalidate>
+        <div class="velden">
+          <label class="veld" for="i-soort">Soort verkiezing
+            <select id="i-soort">
+              <option value="regulier">Regulier</option>
+              <option value="tussentijds">Tussentijds</option>
+            </select>
+          </label>
+          <label class="veld" for="i-stemdag">Stemdag <span class="uitleg">alle stappen worden hiervan teruggerekend</span>
+            <input id="i-stemdag" type="date" required>
+          </label>
+          <label class="veld" for="i-einde">Einde zittingsperiode <span class="uitleg">van de huidige OR</span>
+            <input id="i-einde" type="date">
+          </label>
+        </div>
+        <div id="afwijkingen-blok" class="stapel krap" hidden>
+          <h3>Afwijkende regels voor deze tussentijdse verkiezing</h3>
+          <p class="hint">Standaard gelden de termijnen van het reglement. Pas hier aan wat voor deze verkiezing anders is. Elke afwijking komt in het logboek.</p>
+          <div class="tabel"><table>
+            <thead><tr><th>Stap</th><th>Reglement</th><th>Deze verkiezing</th></tr></thead>
+            <tbody id="afwijkingen"></tbody>
+          </table></div>
+          <label class="veld" for="i-grondslag">Grondslag voor de afwijkingen <span class="uitleg">verplicht bij afwijkingen, bijvoorbeeld "OR-besluit 12 maart 2028, punt 4"</span>
+            <input id="i-grondslag" maxlength="300">
+          </label>
+          <div class="rij"><button type="button" class="knop licht klein" id="standaard">Terug naar standaard</button></div>
+        </div>
+        <label class="rij hint" id="vernieuwen-rij" hidden><input type="checkbox" id="i-vernieuwen"> <span id="vernieuwen-tekst"></span></label>
+        <div class="rij">
+          <button type="submit" class="knop">Opslaan</button>
+          <button type="button" class="knop licht" id="instel-annuleren">Annuleren</button>
+          <span id="instel-ok" class="melding-ok" role="status"></span>
+        </div>
+      </form>
+    </section>
+
+    <div id="waarschuwingen" class="stapel krap"></div>
+
+    <section id="tijdlijn-kaart" class="kaart" hidden>
+      <div class="kop"><h2>Stappen</h2><span id="voortgang" class="chip"></span></div>
+      <ol id="stappen" class="tijdlijn"></ol>
+    </section>
+
+    <section id="volgende" class="kaart" hidden>
+      <h2>Volgende verkiezing</h2>
+      <p id="volgende-tekst"></p>
+    </section>
+  </main>
+  <script type="module" src="js/tijdlijn.js?v=20261207a"></script>
+</body>
+</html>

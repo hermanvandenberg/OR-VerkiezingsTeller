@@ -9,10 +9,10 @@
   <title>Beheer · OR-VerkiezingsTeller</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
   <link rel="icon" href="img/icoon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/stijl.css?v=20261204a">
-  <script src="js/modus.js?v=20261204a"></script>
-  <script defer src="js/vertalingen.js?v=20261204a"></script>
-  <script defer src="js/taal.js?v=20261204a"></script>
+  <link rel="stylesheet" href="css/stijl.css?v=20261207a">
+  <script src="js/modus.js?v=20261207a"></script>
+  <script defer src="js/vertalingen.js?v=20261207a"></script>
+  <script defer src="js/taal.js?v=20261207a"></script>
 </head>
 <body>
   <main class="wrap" id="pagina" hidden>
@@ -24,10 +24,15 @@
       <div class="rij">
         <div data-taal></div>
         <div data-weergave></div>
-        <a href="dashboard.html" class="knop licht klein">Kiescommissie</a>
         <button class="knop licht klein" id="uitloggen" type="button">Uitloggen</button>
       </div>
     </header>
+    <nav class="paginas" aria-label="Pagina's">
+      <a href="tijdlijn.html">Tijdlijn</a>
+      <a href="dashboard.html">Kiescommissie</a>
+      <a href="reglement.html">Reglement</a>
+      <a href="beheer.html" aria-current="page">Beheer</a>
+    </nav>
     <p id="fout" class="fout" role="alert" hidden></p>
 
     <div class="indeling">
@@ -316,6 +321,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/beheer.js?v=20261204a"></script>
+  <script type="module" src="js/beheer.js?v=20261207a"></script>
 </body>
 </html>

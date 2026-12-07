@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; connect-src https://*.supabase.co https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Kiesreglement · OR-VerkiezingsTeller</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+  <link rel="icon" href="img/icoon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/stijl.css?v=20261207a">
+  <script src="js/modus.js?v=20261207a"></script>
+  <script defer src="js/vertalingen.js?v=20261207a"></script>
+  <script defer src="js/taal.js?v=20261207a"></script>
+</head>
+<body>
+  <main class="wrap" hidden id="pagina">
+    <header class="kop">
+      <div class="brand">
+        <svg class="or-icoon" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="currentColor"/><g transform="rotate(-8 24 15)"><rect x="15.5" y="5" width="17" height="20" rx="2" fill="#fff"/><path d="M19.5 15.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="9" y="22" width="30" height="19" rx="3" fill="#fff"/><rect x="16" y="22" width="16" height="2.6" rx="1.3" fill="currentColor"/><text x="24" y="37" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="10" fill="currentColor">OR</text></svg>
+        <div><strong>Kiesreglement</strong><small id="wie"></small></div>
+      </div>
+      <div class="rij">
+        <div data-taal></div>
+        <div data-weergave></div>
+        <button class="knop licht klein" id="uitloggen" type="button">Uitloggen</button>
+      </div>
+    </header>
+    <nav class="paginas" aria-label="Pagina's">
+      <a href="tijdlijn.html">Tijdlijn</a>
+      <a href="dashboard.html">Kiescommissie</a>
+      <a href="reglement.html" aria-current="page">Reglement</a>
+      <a href="beheer.html" data-alleen-beheerder hidden>Beheer</a>
+    </nav>
+    <p id="fout" class="fout" role="alert" hidden></p>
+
+    <section class="kaart">
+      <div class="kop">
+        <h2>Reglement van jullie OR</h2>
+        <span id="versie" class="chip"></span>
+      </div>
+      <p class="hint">Elke regel uit jullie kiesreglement is hier een instelling. Zet bij elke instelling het artikelnummer, dan staat dat ook op de tijdlijn. Een verkiezing krijgt bij het instellen een kopie van deze regels; een latere wijziging verandert een lopende verkiezing dus niet.</p>
+      <div class="notitie" id="werkt-nu">
+        <b>Wat de app nu al gebruikt</b>
+        <span>De termijnen, de bezwaartermijn, de bewaartermijn en de controle op de stemdag. Kiesgroepen, kandidaatstelling, stemregels en uitslag leg je nu al vast; die worden in de volgende versies van de app gebruikt.</span>
+      </div>
+      <div class="velden" id="sjabloon-blok" data-alleen-beheerder hidden>
+        <label class="veld" for="sjabloon">Begin vanuit een sjabloon
+          <select id="sjabloon"></select>
+        </label>
+        <div class="stapel krap onder">
+          <div class="rij"><button type="button" class="knop licht" id="sjabloon-toepassen">Sjabloon toepassen</button></div>
+        </div>
+      </div>
+      <p id="sjabloon-uitleg" class="hint"></p>
+      <div id="sjabloon-bevestig" class="notitie warn" hidden>
+        <b>Alle instellingen hieronder vervangen door het sjabloon?</b>
+        <span>Er wordt pas iets bewaard als je daarna op Reglement opslaan klikt.</span>
+        <div class="rij"><button type="button" class="knop klein" id="sjabloon-ja">Ja, vervangen</button><button type="button" class="knop licht klein" id="sjabloon-nee">Annuleren</button></div>
+      </div>
+    </section>
+
+    <div class="indeling">
+      <nav class="tabs" role="tablist" aria-label="Onderdelen" aria-orientation="vertical" id="tabs"></nav>
+      <form class="tab-inhoud" id="regels-form" novalidate></form>
+    </div>
+
+    <div class="rij" data-alleen-beheerder hidden>
+      <button type="submit" form="regels-form" class="knop">Reglement opslaan</button>
+      <span id="opslaan-ok" class="melding-ok" role="status"></span>
+    </div>
+    <p class="hint" data-alleen-commissie hidden>Alleen de beheerder kan het reglement wijzigen.</p>
+  </main>
+  <script type="module" src="js/reglement.js?v=20261207a"></script>
+</body>
+</html>
