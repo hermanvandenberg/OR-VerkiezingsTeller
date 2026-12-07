@@ -1,10 +1,10 @@
 // Uitslag als PDF in de huisstijl: logo, kleuren van het thema, uitslag met balken,
 // kerngetallen en ruimte voor handtekeningen van de kiescommissie.
 // jsPDF wordt pas geladen als iemand op de knop klikt.
-import { t, fmtDatum } from "./gemeen.js?v=20261207c";
-import { themaVariabelen, naarRgb } from "./thema.js?v=20261207c";
-import { laadAlsPng } from "./word-sjabloon.js?v=20261207c";
-import { uitslagGroepen, totaalStemmen } from "./uitslag.js?v=20261207c";
+import { t, fmtDatum } from "./gemeen.js?v=20261207d";
+import { themaVariabelen, naarRgb } from "./thema.js?v=20261207d";
+import { laadAlsPng } from "./word-sjabloon.js?v=20261207d";
+import { uitslagGroepen, totaalStemmen } from "./uitslag.js?v=20261207d";
 
 const JSPDF_URL = "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";
 const JSPDF_SRI = "sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/";

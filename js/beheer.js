@@ -2,11 +2,11 @@
 import {
   db, $, $$, el, fmtDatum, fmtKort, fmtDag, naarLokaal, vanLokaal, fotoOf, laadHuisstijl,
   vereisLogin, uitloggen, foutTekst, download, csvRegel, t,
-} from "./gemeen.js?v=20261207c";
-import { parseCsv, uitTabel, uitOutlook, opschonen } from "./lijst-inlezen.js?v=20261207c";
-import { maakWordSjabloon, laadAlsPng } from "./word-sjabloon.js?v=20261207c";
-import { STANDAARD, LETTERTYPEN, pasThemaToe, themaVariabelen } from "./thema.js?v=20261207c";
-import { metAfwijkingen, compleet, naarDag, dagTekst, plusDagen, vrijeDag, termijnTekst, vandaag, STAPPEN } from "./regels.js?v=20261207c";
+} from "./gemeen.js?v=20261207d";
+import { parseCsv, uitTabel, uitOutlook, opschonen } from "./lijst-inlezen.js?v=20261207d";
+import { maakWordSjabloon, laadAlsPng } from "./word-sjabloon.js?v=20261207d";
+import { STANDAARD, LETTERTYPEN, pasThemaToe, themaVariabelen } from "./thema.js?v=20261207d";
+import { metAfwijkingen, compleet, naarDag, dagTekst, plusDagen, vrijeDag, termijnTekst, vandaag, STAPPEN } from "./regels.js?v=20261207d";
 
 let verkiezingen = [];
 let huidig = null;          // de gekozen verkiezing (object) of null bij een nieuwe

@@ -245,3 +245,59 @@ label.veld { min-width: 0; }
 select { max-width: 100%; text-overflow: ellipsis; }
 .stap-acties input { flex: 0 1 320px; }
 #versie { white-space: normal; }
+
+/* Leesbaarheid: groter, donkerder, duidelijkere randen */
+:root {
+  --muted: #475260; --line: #c2cad6; --rand: #7d8898; --bg: #eef1f5; --sunk: #e4e9ef;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-modus="licht"]) { --muted: #b3bdca; --line: #3a4757; --rand: #6f7d8f; }
+}
+:root[data-modus="donker"] { --muted: #b3bdca; --line: #3a4757; --rand: #6f7d8f; }
+body { font-size: 17px; line-height: 1.6; }
+h2 { font-size: 23px; } h3 { font-size: 18px; }
+p { max-width: 75ch; }
+.hint { font-size: 15px; line-height: 1.55; }
+label.veld { font-size: 15px; gap: 6px; }
+input, select, textarea { font-size: 17px; border-color: var(--rand); padding: 11px 13px; }
+input:disabled, select:disabled, textarea:disabled { color: var(--ink); opacity: .75; border-style: dashed; }
+.knop { font-size: 16px; }
+.knop.klein { font-size: 15px; padding: 8px 12px; }
+.knop.licht { border-color: var(--rand); }
+.chip { font-size: 13.5px; padding: 3px 10px; }
+.brand small { font-size: 15px; }
+th { font-size: 13px; color: var(--ink); }
+table { font-size: 16px; }
+.paginas a { font-size: 16px; padding: 10px 14px; }
+.tabs button { font-size: 16px; }
+.tabs .nr { width: 24px; height: 24px; font-size: 13px; }
+.weergave button { font-size: 13px; padding: 5px 11px; }
+.stap-datum, .stappen, .vink-veld, .fout, .melding-ok, .alert { font-size: 16px; }
+.notitie { font-size: 16px; }
+.tegel .bio { font-size: 15px; } .tegel .functie { font-size: 15px; }
+.cijfer span { font-size: 15px; }
+.uitslag .r { font-size: 16px; }
+.kaart { padding: 24px; gap: 16px; }
+.kaart { border-color: var(--line); box-shadow: 0 1px 2px rgba(16, 24, 40, .06); }
+:focus-visible { outline-width: 3px; }
+
+/* Stappen en onderdelen duidelijk van elkaar scheiden */
+.tijdlijn .stap { padding-bottom: 14px; }
+.tijdlijn .stap-inhoud {
+  background: var(--bg); border: 1px solid var(--line); border-left: 5px solid var(--rand);
+  border-radius: 10px; padding: 14px 18px; gap: 6px;
+}
+.tijdlijn .stap.ok .stap-inhoud { border-left-color: var(--ok); }
+.tijdlijn .stap.warn .stap-inhoud { border-left-color: var(--warn); background: var(--warn-soft); }
+.tijdlijn .stap.rood .stap-inhoud { border-left-color: var(--rood); background: var(--rood-soft); }
+.tijdlijn .stap-nr { margin-top: 10px; }
+.tijdlijn .stap:not(:last-child)::before { top: 46px; width: 3px; left: 15.5px; }
+.stap-inhoud .kop h3 { font-size: 19px; }
+/* Formulieren: elk onderdeel een eigen blok met een lijn ertussen */
+.kaart form.stapel > :is(.velden, label.veld, .stapel.krap, .bewaar) + :is(.velden, label.veld, .stapel.krap),
+.kaart > :is(.velden, label.veld, .stapel) + :is(.velden, label.veld, .stapel) {
+  border-top: 1px solid var(--line); padding-top: 18px;
+}
+.kaart form.stapel { gap: 18px; }
+.kaart > .kop { padding-bottom: 12px; border-bottom: 2px solid var(--line); }
+.tabs button[aria-selected="true"] { box-shadow: inset 4px 0 0 var(--knop); background: var(--surface); outline: 1px solid var(--line); }
