@@ -40,6 +40,7 @@ De stemming is volledig anoniem. Een stem wordt opgeslagen zonder naam, e-mailad
 1. Maak een gratis account op [supabase.com](https://supabase.com) en een nieuw project. Kies als regio **Central EU (Frankfurt)** en een sterk databasewachtwoord.
 2. Open **SQL Editor**, plak de inhoud van [`supabase/schema.sql`](supabase/schema.sql), vervang **onderaan** `JOUW-EMAIL@BEDRIJF.NL` door jouw e-mailadres, en klik **Run**.
 3. Plak daarna in een nieuwe query [`supabase/updates/008-organisaties.sql`](supabase/updates/008-organisaties.sql) en klik **Run**. Daarmee wordt jouw OR de eerste organisatie en ben jij platformbeheerder (zie "Meerdere organisaties").
+4. Plak daarna [`supabase/updates/009-reglement-tijdlijn.sql`](supabase/updates/009-reglement-tijdlijn.sql) en klik **Run** (kiesreglement en tijdlijn, zie "Kiesreglement en tijdlijn").
 
 ### 2. Inloggen instellen
 In Supabase onder **Authentication**:
@@ -153,6 +154,25 @@ De app kan meerdere ondernemingsraden tegelijk bedienen, elk met een eigen omgev
 
 Tussen stap 2 en 3 werkt de app even niet; doe ze dus direct na elkaar.
 
+## Kiesreglement en tijdlijn
+
+Na het inloggen kom je op de **Tijdlijn**: alle stappen van het voortraject van een OR-verkiezing, met de datums teruggerekend vanaf de stemdag. Bovenaan staan de pagina's Tijdlijn, Kiescommissie, Reglement en (voor de beheerder) Beheer.
+
+- **Reglement**: elke regel uit jullie kiesreglement is een instelling (zetels, kiesgroepen, commissie, kandidaatstelling, stemmen, uitslag, termijnen, bezwaar, vacatures, bewaartermijn), met het artikelnummer erbij. Begin met een sjabloon: tkVH, SER personenstelsel, SER lijstenstelsel met kiesgroepen, PVT of leeg. Elke keer opslaan geeft een nieuwe versie; dat komt in het logboek. De commissie kan het reglement lezen, alleen de beheerder kan het wijzigen.
+- **Tijdlijn**: kies een verkiezing en klik **Instellen** om de soort (regulier of tussentijds), de stemdag en het einde van de zittingsperiode in te vullen. De verkiezing krijgt dan een kopie van de regels; een latere wijziging van het reglement verandert een lopende verkiezing niet. Zolang de stemming nog niet begonnen is, kun je de nieuwste versie van het reglement overnemen.
+- **Tussentijdse verkiezing**: pas per stap de termijnen aan of zet een stap uit. Vul de grondslag in (bijvoorbeeld het OR-besluit). Afwijkingen staan bij de verkiezing en in het logboek.
+- **Controles**: de app waarschuwt als een datum in het weekend of op een feestdag valt, als de stemdag niet goed ligt ten opzichte van het einde van de zittingsperiode (tkVH art. 6.2: 2 tot 4 weken), en als de hersteltermijn voor kandidatenlijsten krap is.
+- **Afvinken**: beheerder en commissie vinken stappen af, met een notitie. Wie wat afvinkte staat in het logboek.
+- **Volgende verkiezing**: is de laatste verkiezing voorbij, dan toont de tijdlijn wanneer de volgende reguliere verkiezing valt en wanneer je met het voortraject moet beginnen.
+
+Kiesgroepen, kandidaatstelling, stemregels en uitslag leg je nu al vast in het reglement; de app gebruikt ze vanaf de volgende versies (stembiljet per kiesgroep, vakbondsportaal, bezwaren, uitslag per kiesgroep).
+
+**Overstappen (ongeveer 5 minuten):**
+1. Merge de pull request en wacht 2 minuten.
+2. **SQL Editor**: plak [`supabase/updates/009-reglement-tijdlijn.sql`](supabase/updates/009-reglement-tijdlijn.sql) en klik **Run**. Onderaan zie je je organisatie met "(nog geen reglement)".
+3. Open de app met **Ctrl+F5**, ga naar **Reglement**, kies het sjabloon **tkVH**, controleer de instellingen en klik **Reglement opslaan**.
+4. Ga naar **Tijdlijn**, kies een verkiezing en klik **Instellen**.
+
 ## Een volgende verkiezing
 
 Klik in het beheerscherm op **Nieuwe verkiezing**. Oude verkiezingen blijven als archief bewaard, met hun uitslag en logboek. Een verkiezing kan ook meer dan twee kandidaten hebben.
@@ -256,6 +276,7 @@ Na een wijziging in `css/` of `js/`: verhoog het versienummer `?v=...` in alle H
 
 ```
 index.html, stem.html, dashboard.html, beheer.html   de pagina's
+tijdlijn.html, reglement.html                         tijdlijn en kiesreglement (js/regels.js: sjablonen en terugrekenen)
 css/stijl.css                                         opmaak
 js/config.js                                          Supabase-adres en publieke sleutel
 js/*.js                                               logica per pagina

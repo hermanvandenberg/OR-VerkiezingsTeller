@@ -1,5 +1,5 @@
 // Inloggen, registreren, wachtwoord herstellen en tweestapsverificatie.
-import { db, $, $$, t, laadHuisstijl } from "./gemeen.js?v=20261204a";
+import { db, $, $$, t, laadHuisstijl } from "./gemeen.js?v=20261207a";
 
 const VIEWS = ["inloggen", "registreren", "vergeten", "nieuw", "mfa-instellen", "mfa-code"];
 let herstelModus = false;
@@ -68,7 +68,7 @@ async function doorsturen() {
     toon("inloggen");
     return fout("inloggen", t("Dit account heeft (nog) geen toegang. Vraag de beheerder om je uit te nodigen."));
   }
-  location.replace(account.rol === "beheerder" ? "beheer.html" : "dashboard.html");
+  location.replace("tijdlijn.html");
 }
 
 $("#v-inloggen").addEventListener("submit", async (e) => {

@@ -1,6 +1,7 @@
 // Scherm van de kiescommissie.
-import { db, $, el, t, fmtDatum, fmtKort, fmtDag, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261204a";
-import { maakUitslagPdf } from "./uitslag-pdf.js?v=20261204a";
+import { db, $, el, t, fmtDatum, fmtKort, fmtDag, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261207a";
+import { maakUitslagPdf } from "./uitslag-pdf.js?v=20261207a";
+import { stapTitel } from "./regels.js?v=20261207a";
 
 const SOORTEN = {
   ander_emailadres: t("Ander e-mailadres ingevuld"),
@@ -154,7 +155,7 @@ async function laadLogboek() {
     el("thead", {}, el("tr", {}, el("th", { text: t("Wanneer") }), el("th", { text: t("Wie") }), el("th", { text: t("Wat") }))),
     el("tbody", {}, ...data.map((r) => el("tr", {},
       el("td", { text: fmtKort(r.at) }), el("td", { text: r.wie }),
-      el("td", {}, t(ACTIES[r.actie] || r.actie), r.details ? el("div", { class: "hint mono", text: Object.entries(r.details).map(([k, v]) => `${t(k)}: ${CODES.includes(k) ? t(v) : /^\d{4}-\d\d-\d\dT/.test(v) ? fmtKort(v) : v && typeof v === "object" ? Object.values(v).filter(Boolean).join(", ") : v}`).join(" · ") }) : null))))));
+      el("td", {}, t(ACTIES[r.actie] || r.actie), r.details ? el("div", { class: "hint mono", text: Object.entries(r.details).map(([k, v]) => `${t(k)}: ${k === "stap" ? stapTitel(v) : CODES.includes(k) ? t(v) : /^\d{4}-\d\d-\d\dT/.test(v) ? fmtKort(v) : v && typeof v === "object" ? Object.values(v).filter(Boolean).join(", ") : v}`).join(" · ") }) : null))))));
 }
 
 $("#uitslag-download").addEventListener("click", async (e) => {

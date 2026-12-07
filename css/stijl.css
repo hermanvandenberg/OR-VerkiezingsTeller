@@ -195,3 +195,36 @@ input[type="color"] { height: 44px; padding: 4px; cursor: pointer; }
 
 /* Organisaties (platformbeheer) */
 #organisaties select { min-width: 8em; }
+
+/* Paginamenu: tijdlijn, kiescommissie, reglement, beheer */
+.paginas { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin-top: -8px; }
+.paginas a { padding: 8px 12px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.paginas a:hover { color: var(--ink); }
+.paginas a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--knop); }
+
+/* Tijdlijn */
+.tijdlijn { list-style: none; margin: 0; padding: 0; display: grid; }
+.tijdlijn .stap { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; position: relative; padding-bottom: 18px; }
+.tijdlijn .stap:not(:last-child)::before { content: ""; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: var(--line); }
+.stap-nr { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--sunk); color: var(--muted); position: relative; }
+.stap.ok .stap-nr { background: var(--ok); color: #fff; }
+.stap.warn .stap-nr { background: var(--warn); color: #fff; }
+.stap.rood .stap-nr { background: var(--rood); color: #fff; }
+.stap-inhoud { display: grid; gap: 4px; min-width: 0; padding-top: 4px; }
+.stap-inhoud .kop { gap: 8px; justify-content: flex-start; }
+.stap-datum { font-weight: 600; font-size: 14px; }
+.stap.ok .stap-inhoud > .hint:first-of-type { opacity: .8; }
+.stap-acties input { flex: 1 1 200px; width: auto; padding: 6px 10px; font-size: 14px; }
+
+/* Reglement */
+.termijn { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.termijn input, .smal-getal { width: 5.5em; padding: 6px 8px; }
+.termijn select { width: auto; padding: 6px 8px; }
+.smal-tekst { width: 7em; padding: 6px 8px; }
+.onder { align-self: end; }
+.vink-veld { font-size: 14px; gap: 8px; }
+table.termijnen td { vertical-align: middle; }
+label.veld { min-width: 0; }
+select { max-width: 100%; text-overflow: ellipsis; }
+.stap-acties input { flex: 0 1 320px; }
+#versie { white-space: normal; }
