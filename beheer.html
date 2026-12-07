@@ -9,10 +9,10 @@
   <title>Beheer · OR-VerkiezingsTeller</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
   <link rel="icon" href="img/icoon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/stijl.css?v=20261207b">
-  <script src="js/modus.js?v=20261207b"></script>
-  <script defer src="js/vertalingen.js?v=20261207b"></script>
-  <script defer src="js/taal.js?v=20261207b"></script>
+  <link rel="stylesheet" href="css/stijl.css?v=20261207c">
+  <script src="js/modus.js?v=20261207c"></script>
+  <script defer src="js/vertalingen.js?v=20261207c"></script>
+  <script defer src="js/taal.js?v=20261207c"></script>
 </head>
 <body>
   <main class="wrap" id="pagina" hidden>
@@ -71,6 +71,22 @@
         <label class="veld" for="v-toelichting">Toelichting op de stempagina <span class="uitleg">optioneel</span>
           <textarea id="v-toelichting" placeholder="Er is één zetel vrij in de ondernemingsraad…"></textarea>
         </label>
+        <div id="plan-blok" class="notitie stapel krap">
+          <b>Datums uitrekenen uit het reglement</b>
+          <span>Weet je alleen wanneer de zittingsperiode eindigt? Vul die datum in. De app rekent de stemperiode uit volgens het reglement en vult de start en het einde van de stemming hieronder in.</span>
+          <div class="velden">
+            <label class="veld" for="v-einde-zitting">Einde zittingsperiode<input id="v-einde-zitting" type="date"></label>
+            <label class="veld" for="v-duur">Stemmen duurt
+              <select id="v-duur">
+                <option value="1">1 dag</option>
+                <option value="5" selected>1 werkweek (maandag tot en met vrijdag)</option>
+                <option value="12">2 werkweken</option>
+              </select>
+            </label>
+          </div>
+          <div class="rij"><button type="button" class="knop licht klein" id="v-uitrekenen">Uitrekenen</button></div>
+          <p id="plan-uitkomst" hidden></p>
+        </div>
         <div class="velden">
           <label class="veld" for="v-start">Stemmen kan vanaf<input id="v-start" type="datetime-local" required></label>
           <label class="veld" for="v-eind">Stemmen kan tot<input id="v-eind" type="datetime-local" required></label>
@@ -336,6 +352,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/beheer.js?v=20261207b"></script>
+  <script type="module" src="js/beheer.js?v=20261207c"></script>
 </body>
 </html>
