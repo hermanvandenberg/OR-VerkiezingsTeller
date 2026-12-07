@@ -1,6 +1,6 @@
 // Stempagina: één of meer kandidaten (per kiesgroep) of onthouden kiezen en bevestigen. De persoonlijke link is de controle.
-import { db, $, $$, el, t, fmtDatum, fotoOf } from "./gemeen.js?v=20261207c";
-import { pasThemaToe } from "./thema.js?v=20261207c";
+import { db, $, $$, el, t, fmtDatum, fotoOf } from "./gemeen.js?v=20261207d";
+import { pasThemaToe } from "./thema.js?v=20261207d";
 
 const token = location.hash.replace(/^#/, "").trim().toLowerCase();
 // Voorbeeld vanuit het beheerscherm: gegevens komen van dat venster, er wordt niets verstuurd.

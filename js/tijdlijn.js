@@ -1,9 +1,9 @@
 // Tijdlijn van het voortraject: startpagina voor beheerder en kiescommissie.
-import { db, $, $$, el, t, fmtDag, fmtKort, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261207c";
+import { db, $, $$, el, t, fmtDag, fmtKort, laadHuisstijl, vereisLogin, uitloggen, foutTekst } from "./gemeen.js?v=20261207d";
 import {
   STAPPEN, compleet, metAfwijkingen, berekenTijdlijn, controles, termijnTekst, termijnInvoer,
   vandaag, verschilDagen, dagTekst, naarDag, plusMaanden, plusDagen,
-} from "./regels.js?v=20261207c";
+} from "./regels.js?v=20261207d";
 
 let account;
 let reglement = null;     // rij uit reglementen (of null)
